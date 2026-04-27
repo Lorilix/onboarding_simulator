@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoCode: Стиль общения</title>
+    <link rel="stylesheet" href="css/novel.css">
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Nunito:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Контейнер игры -->
+    <div class="novel-container">
+        <div class="background" id="background">
+            <div class="time-display">💬 СТИЛЬ ОБЩЕНИЯ</div>
+        </div>
+        
+        <div class="characters">
+            <div class="character" id="character-nova">
+                <div class="character-placeholder">👩‍💼</div>
+            </div>
+            <div class="character" id="character-timlid">
+                <div class="character-placeholder">👨‍💼</div>
+            </div>
+            <div class="character" id="character-hr">
+                <div class="character-placeholder">👩‍💼</div>
+            </div>
+            <div class="character" id="character-sysadmin">
+                <div class="character-placeholder">👨‍🔧</div>
+            </div>
+            <div class="character" id="character-senior_dev">
+                <div class="character-placeholder">👩‍💻</div>
+            </div>
+        </div>
+        
+        <!-- Панель отношений -->
+        <div class="relations-panel" id="relations-panel">
+            <div class="relations-title">❤️ Отношения</div>
+            <div class="relations-list">
+                <div class="relation-item" data-character="timlid">
+                    <span class="relation-name">Максим</span>
+                    <div class="relation-bar">
+                        <div class="relation-fill" style="width: 0%"></div>
+                    </div>
+                    <span class="relation-value">0</span>
+                </div>
+                <div class="relation-item" data-character="hr">
+                    <span class="relation-name">София</span>
+                    <div class="relation-bar">
+                        <div class="relation-fill" style="width: 0%"></div>
+                    </div>
+                    <span class="relation-value">0</span>
+                </div>
+                <div class="relation-item" data-character="sysadmin">
+                    <span class="relation-name">Лёша</span>
+                    <div class="relation-bar">
+                        <div class="relation-fill" style="width: 0%"></div>
+                    </div>
+                    <span class="relation-value">0</span>
+                </div>
+                <div class="relation-item" data-character="senior_dev">
+                    <span class="relation-name">Катя</span>
+                    <div class="relation-bar">
+                        <div class="relation-fill" style="width: 0%"></div>
+                    </div>
+                    <span class="relation-value">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="dialog-window" id="dialog-window">
+            <div class="dialog-header">
+                <div class="character-name" id="speaker-name">Nova</div>
+                <div class="dialog-controls">
+                    <button class="dialog-btn" id="log-btn" title="Журнал (Ctrl+L)">
+                        <span class="btn-icon">📖</span>
+                        <span class="btn-text">LOG</span>
+                    </button>
+                    <button class="dialog-btn" id="hint-btn" title="Подсказка (Кто что ценит)">
+        <span class="btn-icon">💡</span>
+        <span class="btn-text">HINT</span>
+    </button>
+                </div>
+            </div>
+            
+            <div class="dialog-text" id="dialog-text">
+                <div class="text-content">
+                    <p>Загрузка диалога...</p>
+                </div>
+                <div class="text-typing-indicator">▼</div>
+            </div>
+            
+            <div class="choices" id="choices"></div>
+        </div>
+        
+        <div class="chapter-info">
+            <div class="info-left">
+                <span class="chapter-title">Блок 2: Стиль общения</span>
+            </div>
+            <div class="info-right">
+                <button class="menu-btn" id="menu-btn">≡ Меню</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="pause-menu hidden" id="pause-menu">
+        <div class="pause-content">
+            <h2>Меню</h2>
+            <button class="pause-option" id="continue-btn">▶ Продолжить</button>
+            <button class="pause-option" id="restart-btn">🔄 Начать заново</button>
+            <button class="pause-option" id="mainmenu-btn">🏠 В главное меню</button>
+        </div>
+    </div>
+    
+    <div class="dialog-log hidden" id="dialog-log">
+        <div class="log-header">
+            <h3>Журнал диалогов</h3>
+            <button class="close-log" id="close-log">×</button>
+        </div>
+        <div class="log-content" id="log-content"></div>
+    </div>
+    <div class="hint-modal hidden" id="hint-modal">
+    <div class="hint-content">
+        <div class="hint-header">
+            <h3>💡 Подсказка от Новы</h3>
+            <button class="close-hint" id="close-hint">×</button>
+        </div>
+        <div class="hint-body">
+            <p>Каждый персонаж ценит разный стиль общения:</p>
+            <ul>
+                <li><span style="color:#ff9f43">👨‍💼 Максим</span> — ценит <strong>проактивность, конструктивность, краткость</strong>. Не любит агрессию, панику, извинения.</li>
+                <li><span style="color:#ff6b6b">👩‍💼 София</span> — ценит <strong>эмпатию, поддержку, вежливость</strong>. Не любит грубость, игнорирование чувств.</li>
+                <li><span style="color:#54a0ff">👨‍🔧 Лёша</span> — ценит <strong>краткость, по делу, без воды</strong>. Не любит многословие, эмоциональность.</li>
+                <li><span style="color:#00d2b5">👩‍💻 Катя</span> — ценит <strong>диалог, уважение к опыту, аргументацию</strong>. Не любит агрессию, пассивность.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+    <!-- Скрипты -->
+    <script src="js/block2_style.js"></script>
+</body>
+</html>

@@ -1,0 +1,414 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Nunito', 'Ubuntu', sans-serif;
+    background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+    min-height: 100vh;
+    padding: 20px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 210, 255, 0.4) rgba(255, 255, 255, 0.05);
+}
+body::-webkit-scrollbar {
+    width: 8px;
+}
+
+body::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
+}
+
+body::-webkit-scrollbar-thumb {
+    background: rgba(0, 210, 255, 0.4);
+    border-radius: 4px;
+}
+
+body::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 210, 255, 0.6);
+}
+
+/* Хедер */
+.sketches-header {
+    text-align: center;
+    padding: 30px 20px;
+    margin-bottom: 40px;
+    position: relative;
+}
+
+.sketches-header h1 {
+    font-size: 2.5rem;
+    background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+}
+
+.sketches-header p {
+    color: #a0a0ff;
+    font-size: 1.1rem;
+}
+
+.back-button {
+    position: absolute;
+    top: 30px;
+    left: 20px;
+    background: rgba(0, 210, 255, 0.2);
+    border: 1px solid #00d2ff;
+    border-radius: 30px;
+    padding: 8px 20px;
+    color: #00d2ff;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.back-button:hover {
+    background: rgba(0, 210, 255, 0.4);
+    transform: translateX(-5px);
+}
+
+/* Галерея скетчей */
+.sketches-gallery {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 25px;
+    padding: 20px;
+}
+
+.sketch-card {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(0, 210, 255, 0.2);
+    animation: fadeInUp 0.5s ease;
+}
+
+.sketch-card:hover {
+    transform: translateY(-10px) scale(1.02);
+    border-color: #00d2ff;
+    box-shadow: 0 20px 40px rgba(0, 210, 255, 0.2);
+}
+
+.sketch-preview {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1 / 1;
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.sketch-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.sketch-card:hover .sketch-preview img {
+    transform: scale(1.05);
+}
+
+.zoom-icon {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.6);
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #00d2ff;
+    font-size: 1.2rem;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+}
+
+.sketch-card:hover .zoom-icon {
+    opacity: 1;
+}
+
+.sketch-info {
+    padding: 15px;
+    text-align: center;
+}
+
+.sketch-info h3 {
+    color: #00d2ff;
+    font-size: 1.2rem;
+    margin-bottom: 5px;
+}
+
+.sketch-info p {
+    color: #ccccff;
+    font-size: 0.85rem;
+}
+
+/* ========== БОНУСНАЯ ГАЛЕРЕЯ ========== */
+.bonus-section {
+    max-width: 1200px;
+    margin: 60px auto 40px;
+    padding: 30px;
+    background: rgba(255, 215, 0, 0.05);
+    border-radius: 30px;
+    border: 1px solid rgba(255, 215, 0, 0.3);
+}
+
+.bonus-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.bonus-header h2 {
+    color: #ffd700;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.bonus-icon {
+    font-size: 2rem;
+}
+
+.bonus-description {
+    text-align: center;
+    color: #a0a0ff;
+    margin-bottom: 30px;
+    font-size: 1rem;
+}
+
+.bonus-hint {
+    font-size: 0.85rem;
+    margin-top: 5px;
+    color: #ffd700;
+}
+
+.bonus-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 25px;
+}
+
+.bonus-card {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.bonus-card.unlocked {
+    border: 2px solid #ffd700;
+    cursor: pointer;
+}
+
+.bonus-card.unlocked:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 35px rgba(255, 215, 0, 0.2);
+}
+
+.bonus-card.locked {
+    border: 2px solid rgba(255, 215, 0, 0.2);
+    opacity: 0.5;
+    filter: grayscale(0.5);
+    cursor: not-allowed;
+}
+
+.bonus-preview {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+}
+
+.bonus-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+}
+
+.bonus-card.unlocked:hover .bonus-preview img {
+    transform: scale(1.05);
+}
+
+.bonus-lock-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.bonus-lock-overlay span {
+    font-size: 3rem;
+}
+
+.bonus-lock-overlay p {
+    color: #ffd700;
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 0 20px;
+}
+
+.bonus-info {
+    padding: 15px;
+    text-align: center;
+}
+
+.bonus-info h4 {
+    color: #ffd700;
+    font-size: 1.1rem;
+    margin-bottom: 5px;
+}
+
+.bonus-info p {
+    color: #ccccff;
+    font-size: 0.85rem;
+}
+
+.bonus-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+}
+
+.badge-unlocked {
+    background: rgba(0, 255, 136, 0.2);
+    color: #00ff88;
+    border: 1px solid #00ff88;
+}
+
+.badge-locked {
+    background: rgba(255, 100, 100, 0.2);
+    color: #ff6464;
+    border: 1px solid #ff6464;
+}
+
+/* Модальное окно */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.95);
+    backdrop-filter: blur(15px);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+}
+
+.modal.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-content {
+    position: relative;
+    max-width: 90vw;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content img {
+    max-width: 100%;
+    max-height: 85vh;
+    width: auto;
+    height: auto;
+    border-radius: 20px;
+    box-shadow: 0 0 50px rgba(0, 210, 255, 0.3);
+    border: 2px solid rgba(0, 210, 255, 0.5);
+    object-fit: contain;
+}
+
+.modal-caption {
+    text-align: center;
+    margin-top: 20px;
+    color: #ffd700;
+    font-size: 1rem;
+    max-width: 80vw;
+}
+
+@media (max-width: 768px) {
+    .modal-close {
+        top: -40px;
+        right: -10px;
+        width: 35px;
+        height: 35px;
+        font-size: 1.2rem;
+    }
+    
+    .modal-caption {
+        font-size: 0.85rem;
+        margin-top: 15px;
+    }
+}
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes zoomIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (max-width: 768px) {
+    .sketches-header h1 {
+        font-size: 1.8rem;
+    }
+    .back-button {
+        position: static;
+        display: inline-flex;
+        margin-bottom: 20px;
+    }
+    .bonus-header h2 {
+        font-size: 1.3rem;
+    }
+    .bonus-icon {
+        font-size: 1.3rem;
+    }
+}

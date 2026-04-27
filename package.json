@@ -1,0 +1,8 @@
+{
+  "name": "onboarding-simulator",
+  "version": "1.0.0",
+  "description": "Визуальная новелла-онбординг",
+  "scripts": {
+    "test": "echo 'Тесты пока не настроены'"
+  }
+}

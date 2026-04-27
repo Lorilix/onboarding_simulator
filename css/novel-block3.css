@@ -1,0 +1,625 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Ubuntu', 'Nunito', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+}
+
+.novel-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* Фон */
+.background {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    z-index: 0;
+    background-image: url(office.png);
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center;
+}
+
+.background::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+}
+
+.time-display {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(10px);
+    padding: 8px 20px;
+    border-radius: 30px;
+    font-size: 0.9rem;
+    color: #00d2ff;
+    font-family: monospace;
+    z-index: 10;
+    border: 1px solid rgba(0, 210, 255, 0.3);
+}
+
+/* Главный блок - эмулятор переписки */
+.email-panel {
+    position: absolute;
+    top: 49%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 1200px;
+    max-width: 90vw;
+    height: 580px;
+    background: rgba(20, 20, 40, 0.95);
+    backdrop-filter: blur(15px);
+    border-radius: 24px;
+    border: 1px solid rgba(0, 210, 255, 0.3);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 20;
+    font-family: 'Nunito', sans-serif;
+  
+}
+
+.email-header {
+    background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.nova-avatar-header {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.nova-avatar-header img {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+}
+
+.email-header h2 {
+    color: white;
+    font-size: 1.1rem;
+    margin: 0;
+}
+
+.nova-status {
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.8);
+    display: block;
+}
+
+.task-info {
+    background: rgba(0, 0, 0, 0.5);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    color: #ffd700;
+    font-weight: 500;
+}
+
+/* Переписка (чат) - теперь с аватарками */
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.message {
+    display: flex;
+    gap: 12px;
+    max-width: 85%;
+    animation: messageAppear 0.3s ease;
+}
+
+.user-message {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+}
+
+.ai-message {
+    align-self: flex-start;
+}
+
+.message-avatar {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.message-avatar img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.user-message .message-avatar {
+    display: none;
+}
+
+.message-bubble {
+    padding: 10px 16px;
+    border-radius: 18px;
+    line-height: 1.5;
+    font-size: 0.95rem;
+}
+
+.user-message .message-bubble {
+    background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+    color: white;
+    border-bottom-right-radius: 5px;
+}
+
+.ai-message .message-bubble {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(0, 210, 255, 0.3);
+    color: #e0e0e0;
+    border-bottom-left-radius: 5px;
+}
+
+.message-bubble p {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+.message-sender {
+    font-size: 0.7rem;
+    margin-bottom: 4px;
+    opacity: 0.7;
+}
+
+.user-message .message-sender {
+    text-align: right;
+}
+
+/* Индикатор набора текста */
+.typing-indicator {
+    display: flex;
+    gap: 5px;
+    padding: 8px 12px;
+}
+
+.typing-indicator span {
+    width: 8px;
+    height: 8px;
+    background: #00d2ff;
+    border-radius: 50%;
+    animation: typing 1.4s infinite;
+}
+
+.typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-10px); opacity: 1; }
+}
+
+/* Форма написания письма */
+.email-compose {
+    background: rgba(0, 0, 0, 0.5);
+    padding: 15px 20px;
+    border-top: 1px solid rgba(0, 210, 255, 0.2);
+}
+
+.compose-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 0.8rem;
+}
+
+.compose-label {
+    color: #00d2ff;
+    font-weight: 500;
+}
+
+.compose-hint {
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 0.7rem;
+}
+
+.email-compose textarea {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(0, 210, 255, 0.3);
+    border-radius: 12px;
+    padding: 12px 15px;
+    color: white;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 100px;
+    transition: all 0.3s;
+}
+
+.email-compose textarea:focus {
+    outline: none;
+    border-color: #00d2ff;
+    box-shadow: 0 0 10px rgba(0, 210, 255, 0.3);
+}
+
+.email-compose textarea::placeholder {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.compose-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.compose-actions button {
+    padding: 8px 24px;
+    border: none;
+    border-radius: 25px;
+    font-family: 'Ubuntu', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.send-btn {
+    background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+    color: white;
+}
+
+.send-btn:hover:not(:disabled) {
+    transform: scale(1.02);
+    box-shadow: 0 5px 15px rgba(0, 210, 255, 0.3);
+}
+
+.send-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.clear-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ccc;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.clear-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Панель обратной связи */
+.feedback-panel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    max-width: 90vw;
+    background: rgba(10, 10, 25, 0.98);
+    backdrop-filter: blur(20px);
+    border: 2px solid #00d2ff;
+    border-radius: 24px;
+    padding: 25px;
+    z-index: 1000;
+    color: white;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    animation: fadeInScale 0.3s ease;
+}
+
+.feedback-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 15px;
+}
+
+.nova-feedback-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nova-feedback-avatar img {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+}
+
+.feedback-header h3 {
+    color: #00d2ff;
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.feedback-content {
+    margin: 15px 0;
+    padding: 15px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    max-height: 300px;
+    overflow-y: auto;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.feedback-criteria {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.criteria-badge {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+}
+
+.criteria-good { background: rgba(0, 255, 136, 0.2); border: 1px solid #00ff88; color: #00ff88; }
+.criteria-bad { background: rgba(255, 100, 100, 0.2); border: 1px solid #ff6464; color: #ff6464; }
+.criteria-warning { background: rgba(255, 200, 0, 0.2); border: 1px solid #ffc800; color: #ffc800; }
+
+.feedback-actions {
+    display: flex;
+    gap: 15px;
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+
+.feedback-actions button {
+    padding: 10px 24px;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    font-family: 'Ubuntu', sans-serif;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.edit-btn {
+    background: rgba(0, 210, 255, 0.2);
+    border: 1px solid #00d2ff;
+    color: #00d2ff;
+}
+
+.edit-btn:hover {
+    background: rgba(0, 210, 255, 0.4);
+}
+
+.next-btn {
+    background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+    color: white;
+}
+
+.next-btn:hover {
+    transform: scale(1.02);
+    box-shadow: 0 5px 15px rgba(0, 210, 255, 0.3);
+}
+
+/* Панель прогресса */
+.progress-panel {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    right: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(10px);
+    border-radius: 30px;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+}
+
+.progress-text {
+    color: #00d2ff;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.progress-bar {
+    flex: 1;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    margin: 0 20px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00d2ff, #00ff88);
+    width: 0%;
+    transition: width 0.5s ease;
+    border-radius: 4px;
+}
+
+.menu-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    padding: 8px 20px;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Ubuntu', sans-serif;
+}
+
+.menu-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Меню паузы */
+.pause-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(10px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pause-menu.hidden {
+    display: none;
+}
+
+.pause-content {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border-radius: 20px;
+    padding: 35px;
+    text-align: center;
+    border: 2px solid #00d2ff;
+    min-width: 300px;
+}
+
+.pause-content h2 {
+    color: white;
+    margin-bottom: 25px;
+    font-size: 1.8rem;
+}
+
+.pause-option {
+    display: block;
+    width: 220px;
+    margin: 12px auto;
+    padding: 12px 20px;
+    background: rgba(0, 210, 255, 0.2);
+    border: 1px solid #00d2ff;
+    color: white;
+    border-radius: 30px;
+    cursor: pointer;
+    font-family: 'Ubuntu', sans-serif;
+    font-size: 1rem;
+    transition: all 0.2s;
+}
+
+.pause-option:hover {
+    background: rgba(0, 210, 255, 0.4);
+    transform: scale(1.02);
+}
+
+#restart-btn {
+    background: rgba(255, 100, 100, 0.2);
+    border-color: #ff6464;
+}
+
+#restart-btn:hover {
+    background: rgba(255, 100, 100, 0.4);
+}
+
+#mainmenu-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+#mainmenu-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.hidden {
+    display: none;
+}
+
+/* Анимации */
+@keyframes messageAppear {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInScale {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+/* Скроллбар */
+.chat-messages::-webkit-scrollbar,
+.feedback-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.chat-messages::-webkit-scrollbar-track,
+.feedback-content::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+}
+
+.chat-messages::-webkit-scrollbar-thumb,
+.feedback-content::-webkit-scrollbar-thumb {
+    background: #00d2ff;
+    border-radius: 3px;
+}
+
+/* Эмодзи-реакции Nova */
+.nova-reaction {
+    display: inline-block;
+    font-size: 1.2rem;
+    margin-right: 5px;
+    animation: bounce 0.5s ease;
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+}

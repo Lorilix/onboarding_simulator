@@ -1,0 +1,162 @@
+/* Контейнер с прокруткой */
+.between-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    position: relative;
+    z-index: 1;
+}
+
+/* Карточка — границы и фон, скролл внутри */
+.break-card {
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(15px);
+    border-radius: 30px;
+    padding: 40px;
+    max-width: 1000px;
+    width: 100%;
+    max-height: 90vh;
+    text-align: center;
+    border: 2px solid rgba(0, 210, 255, 0.3);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    animation: fadeInUp 0.6s ease;
+    overflow: hidden;  /* ← скрываем вылезающие края скролла */
+    display: flex;
+    flex-direction: column;
+}
+
+/* Внутренний контент с прокруткой */
+.break-card-content {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 10px;
+    margin-right: -10px;  /* компенсируем отступ для скролла */
+}
+
+/* Стилизация скроллбара внутри карточки */
+.break-card-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.break-card-content::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+}
+
+.break-card-content::-webkit-scrollbar-thumb {
+    background: #00d2ff;
+    border-radius: 10px;
+}
+
+.break-title {
+    font-size: 2.5rem;
+    color: #ffd700;
+    margin-bottom: 10px;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+}
+
+.break-subtitle {
+    font-size: 1.2rem;
+    color: #00d2ff;
+    margin-bottom: 30px;
+}
+
+.break-text {
+    color: white;
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 30px;
+}
+
+.characters-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin: 30px 0;
+}
+
+.char-card {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 15px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.char-card:hover {
+    transform: translateY(-5px);
+    background: rgba(0, 210, 255, 0.2);
+    border-color: #00d2ff;
+}
+
+.char-emoji {
+    font-size: 3rem;
+    margin-bottom: 10px;
+}
+
+.char-name {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: white;
+}
+
+.char-role {
+    font-size: 0.8rem;
+    color: #aaa;
+}
+
+.char-relation {
+    font-size: 0.8rem;
+    margin-top: 5px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    display: inline-block;
+}
+
+.relation-high {
+    background: rgba(0, 255, 136, 0.3);
+    color: #00ff88;
+}
+
+.relation-medium {
+    background: rgba(255, 215, 0, 0.3);
+    color: #ffd700;
+}
+
+.relation-low {
+    background: rgba(255, 107, 107, 0.3);
+    color: #ff6b6b;
+}
+
+.skip-btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: white;
+    padding: 12px 30px;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 20px;
+}
+
+.skip-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoCode: Перерыв ☕</title>
+    <link rel="stylesheet" href="css/novel.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Nunito:wght@300;400;600&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <!-- Контейнер игры -->
+    <div class="novel-container">
+        <!-- Фон (будет меняться) -->
+        <div class="background" id="background">
+            <div class="time-display">🌅 8:00 УТРА</div>
+        </div>
+
+        <!-- Персонажи (будут появляться) -->
+        <div class="characters">
+            <div class="character" id="character-nova">
+                <!-- Здесь будет рисунок Nova -->
+                <div class="character-placeholder">👩‍💼</div>
+            </div>
+        </div>
+
+        <!-- Окно диалога -->
+        <div class="dialog-window" id="dialog-window">
+            <div class="dialog-header">
+                <div class="character-name" id="speaker-name">Nova</div>
+                <div class="dialog-controls">
+                    <button class="dialog-btn" id="auto-btn" title="Авторежим (Ctrl+A)">
+                        <span class="btn-icon">▶️</span>
+                        <span class="btn-text">AUTO</span>
+                    </button>
+                    <button class="dialog-btn" id="skip-btn" title="Пропустить (Ctrl+S)">
+                        <span class="btn-icon">⏩</span>
+                        <span class="btn-text">SKIP</span>
+                        <span class="skip-progress" id="skip-progress"></span>
+                    </button>
+                    <button class="dialog-btn" id="log-btn" title="Журнал (Ctrl+L)">
+                        <span class="btn-icon">📖</span>
+                        <span class="btn-text">LOG</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="dialog-text" id="dialog-text">
+                <div class="text-content">
+                    <p>Загрузка диалога...</p>
+                </div>
+                <div class="text-typing-indicator">▼</div>
+            </div>
+
+            <!-- Варианты выбора (когда есть) -->
+            <div class="choices" id="choices">
+                <!-- Варианты будут добавляться динамически -->
+            </div>
+
+            <!-- Кнопка продолжения -->
+            <div class="next-container">
+                <button class="next-button" id="next-button">
+                    <span class="next-text">ПРОДОЛЖИТЬ</span>
+                    <span class="next-hint">⏎ Enter или клик</span>
+                </button>
+            </div>
+        </div>
+        <!-- Окно подтверждения пропуска -->
+        <div class="skip-confirm hidden" id="skip-confirm">
+            <div class="skip-confirm-content">
+                <h3>Пропустить перерыв?</h3>
+                <p>Этот перерыв особенный... Именно здесь раскрываются самые сокровенные тайны команды</p>
+
+                <div class="skip-info">
+                    <p>📌 Вы пропустите:</p>
+                    <p>• Правду о том, кем приходятся друг другу Максим и Катя</p>
+                    <p>• История Софии</p>
+                    <p>• Путь Лёши</p>
+                    <p>• Секрет создания Новы</p>
+                    <p>• Уникальные диалоги, которые больше не повторятся</p>
+                </div>
+
+                <p style="margin-top: 20px; color: #ffdd59;">Вы всегда можете перепройти из главного меню.</p>
+
+                <div class="skip-confirm-buttons">
+                    <button class="skip-confirm-btn yes" id="skip-yes">Да, пропустить</button>
+                    <button class="skip-confirm-btn no" id="skip-no">Нет, остаться</button>
+                </div>
+            </div>
+        </div>
+        <!-- Информация о главе -->
+        <div class="chapter-info">
+            <div class="info-left">
+                <span class="chapter-title">Перерыв</span>
+            </div>
+            <div class="info-right">
+                <button class="menu-btn" id="menu-btn">≡ Меню</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Меню паузы (скрыто) -->
+    <div class="pause-menu hidden" id="pause-menu">
+        <div class="pause-content">
+            <h2>Меню</h2>
+            <button class="pause-option" id="continue-btn">▶ Продолжить</button>
+            <button class="pause-option" id="restart-btn">🔄 Начать заново</button>
+            <button class="pause-option" id="mainmenu-btn">🏠 В главное меню</button>
+            <button class="pause-option" id="settings-btn">⚙ Настройки</button>
+        </div>
+    </div>
+
+    <!-- Журнал диалогов (скрыто) -->
+    <div class="dialog-log hidden" id="dialog-log">
+        <div class="log-header">
+            <h3>Журнал диалогов</h3>
+            <button class="close-log" id="close-log">×</button>
+        </div>
+        <div class="log-content" id="log-content"></div>
+    </div>
+    <script src="js/data/characters.js"></script>
+
+
+    <script src="js/between3.js"></script>
+</body>
+
+</html>

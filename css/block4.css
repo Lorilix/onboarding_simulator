@@ -1,0 +1,921 @@
+/* novel.css - Исправленная версия без кнопки продолжения */
+
+/* ==================== СБРОС И БАЗОВЫЕ СТИЛИ ==================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Nunito', 'Segoe UI', sans-serif;
+    background: #000000;
+    color: #fff;
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    cursor: pointer; /* Курсор указывает, что можно кликать */
+}
+
+/* ==================== КОНТЕЙНЕР НОВЕЛЛЫ ==================== */
+.novel-container {
+    width: 100%;
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+}
+
+/* ==================== ФОНОВАЯ СЦЕНА ==================== */
+.background {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, #0a1a2d 0%, #1a3a5f 100%);
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    transition: background 1s ease, opacity 0.8s ease;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 30px;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.time-display {
+    background: rgba(0, 0, 0, 0.7);
+    padding: 6px 18px;
+    border-radius: 25px;
+    font-family: 'Ubuntu', monospace;
+    font-size: 1rem;
+    color: #ffd700;
+    border: 1.5px solid rgba(255, 215, 0, 0.3);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.15);
+    animation: pulse 3s infinite;
+    margin-top: 30px;
+    z-index: 2;
+    position: relative;
+}
+
+/* ==================== ПЕРСОНАЖИ ==================== */
+.characters {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 5px; /* уменьшенный отступ между персонажами */
+    position: absolute;
+    bottom: 180px; /* поднимаем выше, чтобы не наезжали на диалоговое окно */
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.character {
+    position: relative;
+    opacity: 0;
+    transform: translateY(50px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+.character.active {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.character.leaving {
+    opacity: 0;
+    transform: translateY(-50px);
+}
+
+.character-placeholder,
+.character-sprite {
+    width: 520px;
+    height: 480px;
+    margin-top: 10px;
+    position: relative;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 25px rgba(0, 0, 0, 0.4));
+    transition: transform 0.3s ease, filter 0.3s ease;
+}
+
+.character.active .character-sprite {
+    animation: character-appear 0.8s ease;
+}
+
+.character:hover .character-sprite {
+    transform: scale(1.02);
+    filter: drop-shadow(0 12px 35px rgba(0, 0, 0, 0.6));
+}
+
+/* ==================== ОКНО ДИАЛОГА ==================== */
+.dialog-window {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.85); /* Чуть светлее для лучшей читаемости */
+    backdrop-filter: blur(15px); /* Меньше размытия */
+    border-top: 3px solid #00d2ff;
+    z-index: 3;
+    padding: 10px 30px 15px; /* Меньше паддинга сверху */
+    min-height: 160px; /* Еще меньше высота */
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
+}
+
+/* УБИРАЕМ ПОЛОСКУ В ХЕДЕРЕ! */
+.dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px; /* Уменьшаем отступ */
+    /* УБИРАЕМ padding-bottom и border-bottom! */
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.character-name {
+    font-family: 'Ubuntu', sans-serif;
+    font-size: 1.4rem; /* Немного меньше */
+    font-weight: 700;
+    color: #00d2ff;
+    text-shadow: 0 0 8px rgba(0, 210, 255, 0.4);
+    padding: 4px 15px;
+    background: rgba(0, 210, 255, 0.08);
+    border-radius: 25px;
+    border: 1.5px solid rgba(0, 210, 255, 0.2);
+    transition: all 0.3s ease;
+}
+
+.dialog-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.dialog-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(255, 255, 255, 0.1);
+    color: #ccc;
+    padding: 6px 15px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: 'Ubuntu', monospace;
+    font-size: 0.85rem;
+    transition: all 0.3s ease;
+    min-width: 70px;
+}
+
+.dialog-btn:hover {
+    background: rgba(0, 210, 255, 0.15);
+    color: #fff;
+    border-color: #00d2ff;
+    transform: translateY(-1px);
+}
+
+.dialog-btn.active {
+    background: rgba(0, 210, 255, 0.25);
+    border-color: #00d2ff;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(0, 210, 255, 0.3);
+}
+
+/* ==================== ТЕКСТ ДИАЛОГА ==================== */
+.dialog-text {
+    min-height: 80px; /* Чуть больше для текста */
+    position: relative;
+    margin-bottom: 5px;
+}
+
+.text-content {
+    font-size: 1.05rem; /* Немного уменьшаем */
+    line-height: 1.35; /* Более компактный межстрочный */
+    color: #f0f0f0;
+    padding: 8px 0;
+}
+
+.text-content p {
+    margin: 0;
+    padding: 2px 0;
+}
+
+/* Индикатор набора - перекрашиваем и делаем заметнее */
+.text-typing-indicator {
+    position: absolute;
+    bottom: -5px; /* Поднимаем выше */
+    right: 10px;
+    font-size: 1.3rem;
+    color: #ffd700; /* Золотой вместо синего */
+    animation: bounce 1s infinite;
+    opacity: 0.8;
+}
+
+/* Инструкция для пользователя */
+.click-hint {
+    position: absolute;
+    bottom: 5px;
+    left: 30px;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.5);
+    font-family: 'Ubuntu', monospace;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.click-hint::before {
+    content: "⏎";
+    font-size: 1rem;
+    color: #00d2ff;
+}
+
+/* ==================== ВАРИАНТЫ ВЫБОРА ==================== */
+.choices {
+ 
+    bottom: 100%;
+    left: 0;
+    width: 100%;
+    background: rgba(10, 10, 20, 0.97); /* Более непрозрачный */
+    backdrop-filter: blur(20px);
+    padding: 15px 30px;
+    border-bottom: 2px solid #00d2ff;
+
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    max-height: 300px;
+    overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.choices.active {
+    transform: translateY(0);
+}
+
+.choice-btn {
+    background: rgba(255, 255, 255, 0.07);
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    padding: 14px 20px;
+    color: #fff;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: 'Nunito', sans-serif;
+    width: 100%;
+}
+
+.choice-btn:hover {
+    background: rgba(0, 210, 255, 0.2);
+    border-color: #00d2ff;
+    transform: translateX(5px);
+    box-shadow: 0 5px 15px rgba(0, 210, 255, 0.2);
+}
+
+.choice-btn:active {
+    transform: translateX(5px) scale(0.98);
+}
+
+/* ==================== УБИРАЕМ КНОПКУ ПРОДОЛЖИТЬ! ==================== */
+.next-container {
+    display: none; /* Скрываем контейнер кнопки */
+}
+
+.next-button {
+    display: none; /* Скрываем саму кнопку */
+}
+
+/* ==================== ИНФОРМАЦИЯ О ГЛАВЕ ==================== */
+.chapter-info {
+    position: absolute;
+    top: 15px;
+    left: 0;
+    width: 100%;
+    padding: 0 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 4;
+}
+
+.chapter-title {
+    background: rgba(0, 0, 0, 0.6);
+    padding: 8px 18px;
+    border-radius: 25px;
+    font-family: 'Ubuntu', sans-serif;
+    font-size: 0.9rem;
+    color: #ffd700;
+    border: 1.5px solid rgba(255, 215, 0, 0.3);
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+.menu-btn {
+    background: rgba(0, 0, 0, 0.6);
+    border: 1.5px solid rgba(255, 255, 255, 0.15);
+    color: #fff;
+    padding: 8px 20px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-family: 'Ubuntu', sans-serif;
+    font-size: 0.9rem;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+    min-width: 100px;
+    text-align: center;
+}
+
+.menu-btn:hover {
+    background: rgba(0, 210, 255, 0.15);
+    border-color: #00d2ff;
+    transform: translateY(-1px);
+}
+
+/* ==================== АНИМАЦИИ ==================== */
+@keyframes pulse {
+    0%, 100% { 
+        box-shadow: 0 0 12px rgba(255, 215, 0, 0.15);
+        transform: scale(1);
+    }
+    50% { 
+        box-shadow: 0 0 20px rgba(255, 215, 0, 0.25);
+        transform: scale(1.02);
+    }
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+}
+
+@keyframes character-appear {
+    0% {
+        opacity: 0;
+        transform: translateY(50px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ==================== КЛАСС ДЛЯ СКРЫТИЯ ==================== */
+.hidden {
+    display: none !important;
+}
+
+/* ==================== ПОЛОСА ПРОКРУТКИ ==================== */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(0, 210, 255, 0.3);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 210, 255, 0.5);
+}
+
+/* ==================== АДАПТИВНОСТЬ ==================== */
+@media (max-width: 768px) {
+     .characters {
+        bottom: 200px;
+        height: 350px; /* Увеличили высоту контейнера */
+        gap: 30px; /* Увеличили промежуток */
+    }
+    
+    .character-placeholder,
+    .character-sprite {
+        width: 280px;  /* Увеличили с 150px до 280px */
+        height: 350px; /* Увеличили с 200px до 350px */
+    }
+    
+    .dialog-window {
+        min-height: 150px;
+        padding: 8px 20px 12px;
+    }
+    
+    .character-name {
+        font-size: 1.2rem;
+        padding: 3px 12px;
+    }
+    
+    .text-content {
+        font-size: 1rem;
+        line-height: 1.3;
+    }
+    
+    .click-hint {
+        font-size: 0.75rem;
+        left: 20px;
+        bottom: 3px;
+    }
+    
+    .choice-btn {
+        padding: 12px 16px;
+        font-size: 0.95rem;
+    }
+    
+    .choices {
+        padding: 12px 20px;
+        gap: 10px;
+    }
+    
+    .time-display {
+        font-size: 0.9rem;
+        padding: 5px 15px;
+        margin-top: 20px;
+    }
+    
+    .chapter-title,
+    .menu-btn {
+        font-size: 0.85rem;
+        padding: 6px 15px;
+    }
+}
+
+@media (max-width: 480px) {
+    .characters {
+        bottom: 180px;
+        height: 300px; /* Увеличили высоту контейнера */
+        gap: 20px; /* Увеличили промежуток */
+    }
+    
+    .character-placeholder,
+    .character-sprite {
+        width: 220px;  /* Увеличили с 120px до 220px */
+        height: 280px; /* Увеличили с 160px до 280px */
+    }
+    
+    .dialog-window {
+        min-height: 140px;
+        padding: 6px 15px 10px;
+    }
+    
+    .character-name {
+        font-size: 1.1rem;
+        padding: 2px 10px;
+    }
+    
+    .text-content {
+        font-size: 0.95rem;
+        line-height: 1.25;
+    }
+    
+    .click-hint {
+        display: none; /* На телефонах скрываем подсказку */
+    }
+    
+    .choices {
+        padding: 10px 15px;
+        gap: 8px;
+    }
+    
+    .time-display {
+        font-size: 0.85rem;
+        padding: 4px 12px;
+        margin-top: 15px;
+    }
+}
+
+/* ==================== ИНДИКАТОР КЛИКА ==================== */
+.click-indicator {
+    position: fixed;
+    width: 60px;
+    height: 60px;
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.click-indicator.active {
+    opacity: 0.7;
+    animation: clickPulse 0.5s ease-out;
+}
+
+@keyframes clickPulse {
+    0% {
+        transform: scale(0.5);
+        opacity: 0.7;
+    }
+    100% {
+        transform: scale(1.5);
+        opacity: 0;
+    }
+}
+
+/* ==================== МЕНЮ ПАУЗЫ ==================== */
+.pause-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.95);
+    backdrop-filter: blur(20px);
+    z-index: 100;
+    display: none; /* Изначально скрыто */
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.pause-menu:not(.hidden) {
+    display: flex; /* Показываем когда не hidden */
+}
+
+.pause-content {
+    background: rgba(26, 26, 46, 0.95);
+    border-radius: 25px;
+    padding: 40px;
+    max-width: 450px;
+    width: 90%;
+    border: 2px solid #00d2ff;
+    box-shadow: 0 0 40px rgba(0, 210, 255, 0.3);
+    transform: translateY(20px);
+    transition: transform 0.3s ease;
+}
+
+.pause-menu:not(.hidden) .pause-content {
+    transform: translateY(0);
+}
+
+.pause-content h2 {
+    text-align: center;
+    color: #00d2ff;
+    margin-bottom: 30px;
+    font-size: 2rem;
+    font-family: 'Ubuntu', sans-serif;
+}
+
+.pause-option {
+    display: block;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    padding: 16px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    text-align: center;
+    font-family: 'Nunito', sans-serif;
+    transition: all 0.3s ease;
+}
+
+.pause-option:hover {
+    background: rgba(0, 210, 255, 0.2);
+    border-color: #00d2ff;
+    transform: translateX(8px);
+}
+
+/* Класс для скрытия элементов */
+.hidden {
+    /* Этот класс должен БЫТЬ ТОЛЬКО для display: none */
+    /* Убери отсюда все другие свойства если они есть */
+}
+
+/* ==================== КНОПКИ УПРАВЛЕНИЯ ==================== */
+.dialog-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-icon {
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+
+.btn-text {
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+}
+
+/* Индикатор прогресса пропуска */
+.skip-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #ff6b6b, #ff8e53);
+    width: 0%;
+    transition: width 0.1s linear;
+    border-radius: 0 0 20px 20px;
+}
+
+/* Стиль активной кнопки пропуска */
+#skip-btn.active {
+    background: linear-gradient(90deg, rgba(255, 107, 107, 0.2), rgba(255, 142, 83, 0.2));
+    border-color: #ff6b6b;
+    color: #ffdd59;
+    box-shadow: 0 0 15px rgba(255, 107, 107, 0.3);
+}
+
+#skip-btn.active .btn-icon {
+    animation: skip-pulse 0.5s infinite alternate;
+}
+
+@keyframes skip-pulse {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(3px); }
+}
+
+/* Меню подтверждения пропуска */
+.skip-confirm {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(10px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.skip-confirm.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.skip-confirm-content {
+    background: rgba(30, 30, 46, 0.95);
+    border: 2px solid #ff6b6b;
+    border-radius: 20px;
+    padding: 30px;
+    max-width: 400px;
+    width: 90%;
+    text-align: center;
+    transform: translateY(20px);
+    transition: transform 0.3s ease;
+}
+
+.skip-confirm.active .skip-confirm-content {
+    transform: translateY(0);
+}
+
+.skip-confirm h3 {
+    color: #ff6b6b;
+    margin-bottom: 15px;
+    font-size: 1.5rem;
+}
+
+.skip-confirm p {
+    color: #ccc;
+    margin-bottom: 25px;
+    line-height: 1.5;
+}
+
+.skip-confirm-buttons {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+}
+
+.skip-confirm-btn {
+    padding: 12px 30px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'Ubuntu', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    min-width: 120px;
+}
+
+.skip-confirm-btn.yes {
+    background: linear-gradient(90deg, #ff6b6b, #ff8e53);
+    color: white;
+}
+
+.skip-confirm-btn.yes:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+}
+
+.skip-confirm-btn.no {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ccc;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.skip-confirm-btn.no:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: #00d2ff;
+    color: white;
+}
+
+/* Информация о пропуске */
+.skip-info {
+    margin-top: 20px;
+    padding: 15px;
+    background: rgba(255, 107, 107, 0.1);
+    border-radius: 10px;
+    border-left: 3px solid #ff6b6b;
+}
+
+.skip-info p {
+    font-size: 0.9rem;
+    color: #ffb8b8;
+    margin: 5px 0;
+}
+
+/* ==================== АНИМАЦИЯ ПЕРЕХОДА ==================== */
+.transition-message {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #0a0a2a 0%, #1a1a4a 100%);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.transition-content {
+    text-align: center;
+    max-width: 400px;
+    padding: 40px;
+}
+
+.transition-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    animation: bounce 1s infinite;
+}
+
+.transition-content h3 {
+    color: #fff;
+    font-size: 2rem;
+    margin-bottom: 10px;
+    font-family: 'Ubuntu', sans-serif;
+}
+
+.transition-content p {
+    color: #a0a0ff;
+    font-size: 1.1rem;
+    margin-bottom: 30px;
+}
+
+.transition-loader {
+    width: 80px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+    margin: 0 auto;
+    overflow: hidden;
+    position: relative;
+}
+
+.transition-loader::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, #00d2ff, transparent);
+    animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+/* Бейдж на кнопке SKIP в активном режиме */
+.skip-badge {
+    display: inline-block;
+    background: #ff6b6b;
+    color: white;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-left: 8px;
+    animation: badge-pulse 0.5s infinite alternate;
+}
+
+@keyframes badge-pulse {
+    0% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+/* МОДАЛЬНОЕ ОКНО */
+.hint-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+}
+.hint-modal:not(.hidden) {
+    opacity: 1;
+    visibility: visible;
+}
+.hint-content {
+    background: rgba(10,10,25,0.95);
+    border-radius: 20px;
+    max-width: 500px;
+    width: 90%;
+    border: 2px solid #00d2ff;
+    box-shadow: 0 0 30px rgba(0,210,255,0.3);
+}
+.hint-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+    border-radius: 18px 18px 0 0;
+}
+.hint-header h3 {
+    margin: 0;
+    color: white;
+}
+.close-hint {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 28px;
+    cursor: pointer;
+    line-height: 1;
+}
+.hint-body {
+    padding: 20px;
+    color: white;
+}
+.hint-body ul {
+    margin: 15px 0;
+    padding-left: 20px;
+}
+.hint-body li {
+    margin: 10px 0;
+    line-height: 1.4;
+}
+/* Дополнительные стили для карточек выбора пути (внутри choice-btn) */
+.choice-path-icon {
+    font-size: 1.8rem;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.choice-path-title {
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 4px;
+}
+
+.choice-path-desc {
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+
+.choice-path-mentor {
+    font-size: 0.75rem;
+    margin-top: 8px;
+    color: #00d2ff;
+}

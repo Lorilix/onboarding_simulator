@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoCode: Блок 3 - Деловые письма</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Nunito:wght@300;400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/novel-block3.css">
+</head>
+
+<body>
+    <div class="novel-container">
+        <!-- Фон -->
+        <div class="background" id="background">
+            <div class="time-display">📧 БЛОК 3: ДЕЛОВЫЕ ПИСЬМА</div>
+        </div>
+
+        <!-- Главный блок эмуляции переписки -->
+        <div class="email-panel" id="email-panel">
+            <div class="email-header">
+                <div class="header-left">
+                    <div class="nova-avatar-header">
+                        <img src="assets/characters/nova-normal.png" alt="Nova">
+                    </div>
+                    <div>
+                        <h2>✉️ Деловая переписка</h2>
+                        <span class="nova-status">🌟 Nova online • помогает с письмами</span>
+                    </div>
+                </div>
+                <span class="task-info" id="task-counter">Задание 1 из 5</span>
+            </div>
+
+            <div class="chat-messages" id="chat-messages"></div>
+
+            <div class="email-compose">
+                <div class="compose-header">
+                    <span class="compose-label">📝 Ваше письмо</span>
+                    <span class="compose-hint">Ctrl+Enter для отправки</span>
+                </div>
+                <textarea id="email-input"
+                    placeholder="Напишите ваше письмо здесь...&#10;&#10;Пример:&#10;Здравствуйте, [Имя]!&#10;&#10;[Основная часть]&#10;&#10;С уважением,&#10;[Ваше имя]"
+                    rows="4"></textarea>
+                <div class="compose-actions">
+                    <button class="clear-btn" id="clear-input">🧹 Очистить</button>
+                    <button class="send-btn" id="send-email">✉️ Отправить на проверку</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Панель обратной связи -->
+        <div class="feedback-panel hidden" id="feedback-panel">
+            <div class="feedback-header">
+                <div class="nova-feedback-avatar">
+                    <img src="assets/characters/nova-normal.png" alt="Nova">
+                </div>
+                <h3>🤖 Nova анализирует ваше письмо...</h3>
+            </div>
+            <div class="feedback-content" id="feedback-content"></div>
+            <div class="feedback-criteria" id="feedback-criteria"></div>
+            <div class="feedback-actions">
+                <button class="edit-btn" id="edit-again-btn">✏️ Редактировать</button>
+                <button class="next-btn" id="next-task-btn">➡️ Следующее задание</button>
+            </div>
+        </div>
+
+        <!-- Панель прогресса -->
+        <div class="progress-panel">
+            <span class="progress-text">📊 Прогресс блока</span>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <button class="menu-btn" id="menu-btn">≡ Меню</button>
+        </div>
+    </div>
+
+    <!-- Меню паузы -->
+    <div class="pause-menu hidden" id="pause-menu">
+        <div class="pause-content">
+            <h2>📋 Меню</h2>
+            <button class="pause-option" id="continue-btn">▶ Продолжить</button>
+            <button class="pause-option" id="restart-btn">🔄 Начать заново</button>
+            <button class="pause-option" id="mainmenu-btn">🏠 В главное меню</button>
+        </div>
+    </div>
+
+    <script src="js/block3_letters.js"></script>
+</body>
+
+</html>
