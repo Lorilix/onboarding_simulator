@@ -15,10 +15,12 @@ class RelationsMapBlock {
         this.currentSceneId = null;
         this.currentSceneIndex = 0;
         this.currentDialogIndex = 0;
+        this.characterTimeout = null;
         this.isTyping = false;
         this.autoMode = false;
         this.skipMode = false;
         this.dialogSpeed = 30;
+        this.dialogTimeout = null;
         this.dialogHistory = [];
         this.typingInterval = null;
         this.skipHoldTimer = null;
@@ -26,6 +28,10 @@ class RelationsMapBlock {
         this.skipHoldStart = 0;
         this.skipConfirmShown = false;
         this.loadingScene = false;
+        this.isTransitioning = false;
+this.choiceTimeout = null;
+this.autoChoiceTimeout = null;
+this.waitingForChoice = false;
 
         // === СИСТЕМА ОТНОШЕНИЙ — ПЕРЕНЕСИ СЮДА! ===
         this.relations = {
@@ -209,42 +215,349 @@ class RelationsMapBlock {
             skipNo: document.getElementById("skip-no"),
             skipProgress: document.getElementById("skip-progress"),
         };
-        this.loadProgress();
+
         // Сюжет для блока 1 с отношениями
         this.story = this.createStory();
         // Инициализация
         this.init();
     }
 
-    init() {
-        console.log('🗺️ Блок "Карта связей" инициализирован');
-        this.addStyles();
-        this.addAnimationsStyles();
-        this.addChoiceStyles();
-        this.addLogStyles();
-        this.preloadImages();
+init() {
+    console.log('🗺️ Блок "Карта связей" инициализирован');
+    this.addStyles();
+    this.addAnimationsStyles();
+    this.addChoiceStyles();
+    this.addLogStyles();
+    this.preloadImages();
+     this.setupMobileRelations();
+    this.setupMobileKPI();
+    // Загружаем прогресс (теперь this.story уже существует!)
+    const hasSave = this.loadProgress();
+    
+    if (hasSave && this.currentSceneId) {
+        // Если есть сохранение — загружаем сохранённую сцену
+        console.log(`🔄 Загружаем сохранённую сцену: ${this.currentSceneId}, диалог ${this.currentDialogIndex}`);
+        this.loadSceneById(this.currentSceneId);
+    } else {
+        // Иначе начинаем с intro
+        console.log("🔄 Начинаем с intro");
         this.loadSceneById("intro");
-        this.setupEventListeners();
-        // this.setupSkipFunctionality();
-        // this.updateRelationsDisplay();
-        this.showInitialAnimations();
     }
-    saveProgress() {
-        const saveData = {
-            relations: this.relations,
-            stats: this.stats,
-            dialogHistory: this.dialogHistory,
-            lastBlock: "relations_map", // важно для определения, где продолжить
-            lastSceneId: this.currentSceneId,
-            lastDialogIndex: this.currentDialogIndex,
-            timestamp: Date.now(),
-            version: "1.0",
-        };
+    
+    this.setupEventListeners();
+    this.setupMobileRelations();
+    this.updateRelationsDisplay();
+    this.showInitialAnimations();
+}
+// ==================== МОБИЛЬНЫЕ ПАНЕЛИ ====================
 
-        localStorage.setItem("neocode_save", JSON.stringify(saveData));
-        console.log("💾 Прогресс сохранён в localStorage", saveData);
-        this.showSaveIndicator();
+setupMobileRelations() {
+    const toggleBtn = document.getElementById('relations-toggle');
+    if (!toggleBtn) {
+        console.warn('⚠️ Кнопка отношений не найдена');
+        return;
     }
+    
+    // Создаём оверлей
+    let overlay = document.getElementById('relations-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.className = 'relations-overlay';
+        overlay.id = 'relations-overlay';
+        document.body.appendChild(overlay);
+    }
+    
+    // Создаём мобильную панель
+    let mobilePanel = document.getElementById('relations-panel-mobile');
+    if (!mobilePanel) {
+        mobilePanel = document.createElement('div');
+        mobilePanel.className = 'relations-panel-mobile';
+        mobilePanel.id = 'relations-panel-mobile';
+        document.body.appendChild(mobilePanel);
+    }
+    
+    // Обновляем содержимое панели
+    const updatePanel = () => {
+        const originalPanel = this.elements.relationsPanel;
+        if (!originalPanel) return;
+        
+        mobilePanel.innerHTML = '';
+        
+        const title = document.createElement('div');
+        title.className = 'relations-title';
+        title.textContent = '❤️ Отношения с командой';
+        mobilePanel.appendChild(title);
+        
+        const items = originalPanel.querySelectorAll('.relation-item');
+        items.forEach(item => {
+            mobilePanel.appendChild(item.cloneNode(true));
+        });
+    };
+    
+    // Открыть/закрыть
+    const togglePanel = () => {
+        const isOpen = mobilePanel.classList.contains('active');
+        if (isOpen) {
+            mobilePanel.classList.remove('active');
+            overlay.classList.remove('active');
+            toggleBtn.classList.remove('active');
+            document.body.style.overflow = '';
+        } else {
+            updatePanel();
+            mobilePanel.classList.add('active');
+            overlay.classList.add('active');
+            toggleBtn.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    };
+    
+    toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePanel();
+    });
+    
+    overlay.addEventListener('click', () => {
+        if (mobilePanel.classList.contains('active')) {
+            togglePanel();
+        }
+    });
+    
+    // Обновляем при изменении отношений
+    const originalUpdate = this.updateRelationsDisplay;
+    this.updateRelationsDisplay = function() {
+        originalUpdate.call(this);
+        if (mobilePanel.classList.contains('active')) {
+            updatePanel();
+        }
+    };
+    
+    this.mobileRelPanel = mobilePanel;
+    this.updateMobileRelPanel = updatePanel;
+}
+
+setupMobileKPI() {
+    const toggleBtn = document.getElementById('kpi-toggle');
+    if (!toggleBtn) {
+        console.warn('⚠️ Кнопка KPI не найдена');
+        return;
+    }
+    
+    // Используем тот же оверлей
+    let overlay = document.getElementById('relations-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.className = 'relations-overlay';
+        overlay.id = 'relations-overlay';
+        document.body.appendChild(overlay);
+    }
+    
+    // Создаём мобильную панель KPI
+    let mobilePanel = document.getElementById('kpi-panel-mobile');
+    if (!mobilePanel) {
+        mobilePanel = document.createElement('div');
+        mobilePanel.className = 'kpi-panel-mobile';
+        mobilePanel.id = 'kpi-panel-mobile';
+        document.body.appendChild(mobilePanel);
+    }
+    
+    // Обновляем содержимое панели
+    const updatePanel = () => {
+        const originalPanel = document.querySelector('.kpi-panel');
+        
+        mobilePanel.innerHTML = '';
+        
+        const title = document.createElement('div');
+        title.className = 'kpi-title';
+        title.textContent = '📊 KPI показатели';
+        mobilePanel.appendChild(title);
+        
+        if (originalPanel) {
+            const items = originalPanel.querySelectorAll('.kpi-item');
+            items.forEach(item => {
+                mobilePanel.appendChild(item.cloneNode(true));
+            });
+        } else {
+            // Если панели нет, создаём из данных
+            this.buildMobileKPIPanel(mobilePanel);
+        }
+    };
+    
+    // Открыть/закрыть
+    const togglePanel = () => {
+        const isOpen = mobilePanel.classList.contains('active');
+        if (isOpen) {
+            mobilePanel.classList.remove('active');
+            overlay.classList.remove('active');
+            toggleBtn.classList.remove('active');
+            document.body.style.overflow = '';
+        } else {
+            updatePanel();
+            mobilePanel.classList.add('active');
+            overlay.classList.add('active');
+            toggleBtn.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    };
+    
+    toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePanel();
+    });
+    
+    overlay.addEventListener('click', () => {
+        if (mobilePanel.classList.contains('active')) {
+            togglePanel();
+        }
+    });
+    
+    // Обновляем при изменении KPI
+    const originalUpdate = this.updateKPIDisplay;
+    this.updateKPIDisplay = function() {
+        originalUpdate.call(this);
+        if (mobilePanel.classList.contains('active')) {
+            updatePanel();
+        }
+    };
+    
+    this.mobileKpiPanel = mobilePanel;
+    this.updateMobileKpiPanel = updatePanel;
+}
+
+buildMobileKPIPanel(container) {
+    const kpiData = [
+        { key: 'speed', name: '⚡ Скорость' },
+        { key: 'quality', name: '🏆 Качество' },
+        { key: 'communication', name: '💬 Коммуникация' },
+        { key: 'initiative', name: '💡 Инициатива' }
+    ];
+    
+    kpiData.forEach(({ key, name }) => {
+        const item = document.createElement('div');
+        item.className = 'kpi-item';
+        
+        const nameEl = document.createElement('span');
+        nameEl.className = 'kpi-name';
+        nameEl.textContent = name;
+        
+        const bar = document.createElement('div');
+        bar.className = 'kpi-bar';
+        
+        const fill = document.createElement('div');
+        fill.className = 'kpi-fill';
+        fill.id = `mobile-kpi-${key}`;
+        fill.style.width = `${this.kpi[key] || 50}%`;
+        
+        const value = document.createElement('span');
+        value.className = 'kpi-value';
+        value.id = `mobile-kpi-${key}-val`;
+        value.textContent = this.kpi[key] || 50;
+        
+        bar.appendChild(fill);
+        item.appendChild(nameEl);
+        item.appendChild(bar);
+        item.appendChild(value);
+        container.appendChild(item);
+    });
+}
+// ==================== МОБИЛЬНАЯ ШКАЛА ОТНОШЕНИЙ ====================
+setupMobileRelations() {
+    const toggleBtn = document.getElementById('relations-toggle');
+    const mobilePanel = document.createElement('div');
+    mobilePanel.className = 'relations-panel-mobile';
+    mobilePanel.id = 'relations-panel-mobile';
+    
+    const overlay = document.createElement('div');
+    overlay.className = 'relations-overlay';
+    overlay.id = 'relations-overlay';
+    
+    document.body.appendChild(overlay);
+    document.body.appendChild(mobilePanel);
+
+    // Копируем содержимое из основной панели
+    const updateMobilePanel = () => {
+        const originalPanel = this.elements.relationsPanel;
+        if (!originalPanel) return;
+        
+        mobilePanel.innerHTML = '';
+        
+        const title = document.createElement('div');
+        title.className = 'relations-title';
+        title.textContent = '❤️ Отношения с командой';
+        mobilePanel.appendChild(title);
+        
+        const items = originalPanel.querySelectorAll('.relation-item');
+        items.forEach(item => {
+            mobilePanel.appendChild(item.cloneNode(true));
+        });
+    };
+
+    // Открыть/закрыть
+    const togglePanel = () => {
+        const isOpen = mobilePanel.classList.contains('active');
+        if (isOpen) {
+            mobilePanel.classList.remove('active');
+            overlay.classList.remove('active');
+            toggleBtn.classList.remove('active');
+            document.body.style.overflow = '';
+        } else {
+            updateMobilePanel();
+            mobilePanel.classList.add('active');
+            overlay.classList.add('active');
+            toggleBtn.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    };
+
+    toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePanel();
+    });
+
+    overlay.addEventListener('click', () => {
+        if (mobilePanel.classList.contains('active')) {
+            togglePanel();
+        }
+    });
+
+    // Обновляем панель при изменении отношений
+    const originalUpdate = this.updateRelationsDisplay;
+    this.updateRelationsDisplay = function() {
+        originalUpdate.call(this);
+        if (mobilePanel.classList.contains('active')) {
+            updateMobilePanel();
+        }
+    };
+
+    // Сохраняем ссылку для обновления
+    this.mobilePanel = mobilePanel;
+    this.updateMobilePanel = updateMobilePanel;
+}
+ saveProgress() {
+    // Определяем текущую сцену
+    let lastSceneId = this.currentSceneId;
+    let lastDialogIndex = this.currentDialogIndex;
+
+    // Если мы на финале, сохраняем специальный флаг
+    if (this.currentSceneId === "final_results") {
+        // Можно сохранить флаг, что блок пройден
+        localStorage.setItem("neocode_block1_completed", "true");
+    }
+
+    const saveData = {
+        relations: this.relations,
+        stats: this.stats,
+        dialogHistory: this.dialogHistory,
+        lastBlock: "relations_map",
+        lastSceneId: lastSceneId,
+        lastDialogIndex: lastDialogIndex,
+        timestamp: Date.now(),
+        version: "1.0",
+    };
+
+    localStorage.setItem("neocode_save", JSON.stringify(saveData));
+    console.log(`💾 Прогресс сохранён: сцена "${lastSceneId}", диалог ${lastDialogIndex}`);
+    this.showSaveIndicator();
+}
     showSaveIndicator() {
         const indicator = document.createElement("div");
         indicator.textContent = "💾 Сохранено";
@@ -268,42 +581,6 @@ class RelationsMapBlock {
         }, 1500);
     }
     // Загрузка прогресса
-    loadProgress() {
-        const saved = localStorage.getItem("neocode_save");
-        if (!saved) {
-            console.log("📀 Сохранений не найдено, начинаем новую игру");
-            return false;
-        }
-
-        try {
-            const saveData = JSON.parse(saved);
-
-            // Восстанавливаем отношения
-            if (saveData.relations) {
-                Object.keys(saveData.relations).forEach((key) => {
-                    if (this.relations[key]) {
-                        this.relations[key].value = saveData.relations[key].value;
-                    }
-                });
-            }
-
-            // Восстанавливаем статистику
-            if (saveData.stats) {
-                this.stats = saveData.stats;
-            }
-
-            // Восстанавливаем историю диалогов (если нужно)
-            if (saveData.dialogHistory) {
-                this.dialogHistory = saveData.dialogHistory;
-            }
-
-            console.log("📀 Прогресс загружен из localStorage");
-            return true;
-        } catch (e) {
-            console.error("❌ Ошибка загрузки сохранения:", e);
-            return false;
-        }
-    }
 
     // Очистка сохранения (при перезапуске)
     clearProgress() {
@@ -460,43 +737,69 @@ class RelationsMapBlock {
     }
 
     // Загрузка прогресса
-    loadProgress() {
-        const saved = localStorage.getItem("neocode_save");
-        if (!saved) {
-            console.log("📀 Сохранений не найдено, начинаем новую игру");
-            return false;
-        }
-
-        try {
-            const saveData = JSON.parse(saved);
-
-            // Восстанавливаем отношения
-            if (saveData.relations) {
-                Object.keys(saveData.relations).forEach((key) => {
-                    if (this.relations[key]) {
-                        this.relations[key].value = saveData.relations[key].value;
-                    }
-                });
-            }
-
-            // Восстанавливаем статистику
-            if (saveData.stats) {
-                this.stats = saveData.stats;
-            }
-
-            // Восстанавливаем историю диалогов (опционально)
-            if (saveData.dialogHistory) {
-                this.dialogHistory = saveData.dialogHistory;
-            }
-
-            console.log("📀 Прогресс загружен из localStorage");
-            return true;
-        } catch (e) {
-            console.error("❌ Ошибка загрузки сохранения:", e);
-            return false;
-        }
+loadProgress() {
+    const saved = localStorage.getItem("neocode_save");
+    if (!saved) {
+        console.log("📀 Сохранений не найдено, начинаем новую игру");
+        return false;
     }
 
+    try {
+        const saveData = JSON.parse(saved);
+        console.log("📀 Найдено сохранение:", saveData);
+
+        // Восстанавливаем отношения
+        if (saveData.relations) {
+            Object.keys(saveData.relations).forEach((key) => {
+                if (this.relations[key]) {
+                    this.relations[key].value = saveData.relations[key].value;
+                    console.log(`📀 Восстановлены отношения ${key}: ${this.relations[key].value}`);
+                }
+            });
+        }
+
+        // Восстанавливаем статистику
+        if (saveData.stats) {
+            this.stats = saveData.stats;
+            console.log("📀 Восстановлена статистика:", this.stats);
+        }
+
+        // Восстанавливаем историю диалогов
+        if (saveData.dialogHistory) {
+            this.dialogHistory = saveData.dialogHistory;
+            console.log(`📀 Восстановлена история: ${this.dialogHistory.length} записей`);
+        }
+
+        // ===== ВАЖНО: Восстанавливаем позицию в сюжете =====
+        if (saveData.lastSceneId) {
+            this.currentSceneId = saveData.lastSceneId;
+            this.currentDialogIndex = saveData.lastDialogIndex || 0;
+            
+            // Находим индекс сцены
+            const sceneIndex = this.story.findIndex(s => s.id === saveData.lastSceneId);
+            if (sceneIndex !== -1) {
+                this.currentSceneIndex = sceneIndex;
+                console.log(`📍 Восстановлена сцена: ${saveData.lastSceneId}, диалог ${this.currentDialogIndex}`);
+            } else {
+                console.warn(`⚠️ Сцена ${saveData.lastSceneId} не найдена, начинаем с intro`);
+                this.currentSceneId = "intro";
+                this.currentSceneIndex = 0;
+                this.currentDialogIndex = 0;
+            }
+        } else {
+            console.log("🔄 Сохранённой сцены нет, начинаем с intro");
+            this.currentSceneId = "intro";
+            this.currentSceneIndex = 0;
+            this.currentDialogIndex = 0;
+        }
+
+        console.log("📀 Прогресс загружен из localStorage");
+        return true;
+    } catch (e) {
+        console.error("❌ Ошибка загрузки сохранения:", e);
+        return false;
+    }
+}
     // Очистка сохранения
     clearProgress() {
         localStorage.removeItem("neocode_save");
@@ -651,7 +954,7 @@ class RelationsMapBlock {
                     {
                         speaker: "Лёша",
                         text: "Техника, доступы, серверы, оборудование. Ноутбук не загружается — ко мне. Клавиатура сломалась — ко мне. Интернет пропал — снова ко мне. Только сначала попробуйте поискать решение самостоятельно, хорошо? У меня и так много заявок.",
-                        emotion: "normal",
+                        emotion: "smile",
                         showCharacter: "sysadmin",
                         choices: null,
                     },
@@ -2083,148 +2386,183 @@ class RelationsMapBlock {
         return "normal";
     }
     // === ЗАГРУЗКА СЦЕН ===
+loadSceneById(sceneId) {
+    if (this.loadingScene) return;
+    this.loadingScene = true;
 
-    loadSceneById(sceneId) {
-        if (this.loadingScene) return;
-        this.loadingScene = true;
-
-        console.log(`🔄 Загрузка сцены: "${sceneId}"`);
-        if (sceneId === "continue_to_next") {
-            // Сохраняем перед переходом
-            this.saveProgress();
-
-            // Анимация перехода
-            document.body.style.transition = "opacity 0.5s ease";
-            document.body.style.opacity = "0";
-
-            setTimeout(() => {
-                window.location.href = "between-blocks.html"; // или сразу novel-block2.html
-            }, 500);
-            return;
-        }
-
-        if (sceneId === "back_to_menu") {
-            setTimeout(() => {
-                window.location.href = "index.html";
-            }, 500);
-            return;
-        }
-
-        const scene = this.story.find((s) => s.id === sceneId);
-        if (!scene) {
-            console.error(`❌ Сцена ${sceneId} не найдена`);
-            this.loadingScene = false;
-            return;
-        }
-
-        if (scene.onLoad) {
-            scene.onLoad();
-        }
-
-        this.currentSceneId = sceneId;
-        this.currentSceneIndex = this.story.indexOf(scene);
-        this.currentDialogIndex = 0;
-
-        // Плавное затемнение текста
-        this.elements.dialogText.style.transition = "opacity 0.2s ease";
-        this.elements.dialogText.style.opacity = "0";
+    console.log(`🔄 Загрузка сцены: "${sceneId}"`);
+    
+    if (sceneId === "continue_to_next") {
+        this.saveProgress();
+        localStorage.setItem("neocode_block1_completed", "true");
+        
+        document.body.style.transition = "opacity 0.5s ease";
+        document.body.style.opacity = "0";
 
         setTimeout(() => {
-            this.elements.dialogText.innerHTML = "";
-            this.elements.dialogText.style.minHeight = "";
-
-            this.updateBackground(scene.background);
-
-            // Если сцена в режиме singleCharacter — не показываем никого сразу
-            if (scene.singleCharacterMode) {
-                this.hideAllCharacters();
-            } else {
-                this.updateCharacters(scene.characters);
-            }
-
-            // Плавное появление текста
-            setTimeout(() => {
-                this.elements.dialogText.style.opacity = "1";
-                this.showCurrentDialog();
-                this.loadingScene = false;
-            }, 300);
-        }, 200);
+            window.location.href = "between-blocks.html";
+        }, 500);
+        return;
     }
 
-    showCurrentDialog() {
-        if (this.dialogTimeout) {
-            clearTimeout(this.dialogTimeout);
-            this.dialogTimeout = null;
-        }
+    if (sceneId === "back_to_menu") {
+        this.saveProgress();
+        setTimeout(() => {
+            window.location.href = "menu.html";
+        }, 500);
+        return;
+    }
 
-        const scene = this.story[this.currentSceneIndex];
-        const dialog = scene.dialogs[this.currentDialogIndex];
+    const scene = this.story.find((s) => s.id === sceneId);
+    if (!scene) {
+        console.error(`❌ Сцена ${sceneId} не найдена`);
+        this.loadingScene = false;
+        return;
+    }
 
-        if (!dialog) return;
+    if (scene.onLoad) {
+        scene.onLoad();
+    }
 
-        this.stopCurrentAnimation();
-        this.elements.speakerName.textContent = dialog.speaker;
+    this.currentSceneId = sceneId;
+    this.currentSceneIndex = this.story.indexOf(scene);
+    
+    // Если мы загружаем сцену не по индексу диалога из сохранения,
+    // проверяем, не передан ли индекс в параметрах
+    // (этот параметр можно добавить при вызове)
 
-        // Цвета для имён
-        const colors = {
-            Nova: "#00d2ff",
-            Максим: "#ff9f43",
-            София: "#ff6b6b",
-            Лёша: "#54a0ff",
-            Катя: "#00d2b5",
-            Рассказчик: "#ffd700",
-            Знакомство: "#ffd700",
-            Итоги: "#00d2ff",
-        };
+    this.elements.dialogText.style.transition = "opacity 0.2s ease";
+    this.elements.dialogText.style.opacity = "0";
 
-        if (this.elements.speakerName) {
-            this.elements.speakerName.style.color =
-                colors[dialog.speaker] || "#ffffff";
-        }
+    setTimeout(() => {
+        this.elements.dialogText.innerHTML = "";
+        this.elements.dialogText.style.minHeight = "";
 
-        // Показываем персонажа с нужной эмоцией (без лишней задержки)
-        if (dialog.showCharacter !== undefined) {
-            if (dialog.showCharacter) {
-                this.showSingleCharacter(dialog.showCharacter, dialog.emotion);
-            } else {
-                this.hideAllCharacters();
-            }
-        }
+        this.updateBackground(scene.background);
 
-        // Меняем эмоцию для уже существующего персонажа (без лишней задержки)
-        if (dialog.emotion) {
-            const speakerId = this.getCharacterIdByName(dialog.speaker);
-            if (speakerId) {
-                this.changeCharacterEmotion(speakerId, dialog.emotion);
-            }
-        }
-
-        this.addToHistory(dialog.speaker, dialog.text);
-
-        let text = dialog.text;
-        if (typeof text === "function") {
-            text = text.call(this);
-        }
-
-        if (dialog.choices && dialog.choices.length > 0) {
-            this.showTextInstantly(text);
-
-            if (this.skipMode) {
-                setTimeout(() => {
-                    this.autoSelectChoice(dialog.choices[0]);
-                }, 300);
-                return;
-            }
-
-            this.dialogTimeout = setTimeout(() => {
-                this.showChoices(dialog.choices);
-                this.elements.choicesContainer.classList.add("active");
-                this.dialogTimeout = null;
-            }, 300);
+        if (scene.singleCharacterMode) {
+            this.hideAllCharacters();
         } else {
-            this.typeText(text);
+            this.updateCharacters(scene.characters);
+        }
+
+        setTimeout(() => {
+            this.elements.dialogText.style.opacity = "1";
+            this.showCurrentDialog();
+            this.loadingScene = false;
+            
+            // ===== ВАЖНО: Сохраняем после загрузки сцены =====
+            this.saveProgress();
+        }, 300);
+    }, 200);
+}
+showCurrentDialog() {
+    // Очищаем старый таймаут, если есть
+    if (this.dialogTimeout) {
+        clearTimeout(this.dialogTimeout);
+        this.dialogTimeout = null;
+    }
+
+    // Получаем сцену
+    const scene = this.story[this.currentSceneIndex];
+    
+    // Проверяем, что сцена и диалог существуют
+    if (!scene || !scene.dialogs) {
+        console.error(`❌ Сцена ${this.currentSceneId} не найдена или не содержит диалогов`);
+        this.loadSceneById("intro");
+        return;
+    }
+    
+    // Проверяем, что индекс диалога валидный
+    if (this.currentDialogIndex >= scene.dialogs.length) {
+        console.warn(`⚠️ Диалог ${this.currentDialogIndex} не найден, берём последний`);
+        this.currentDialogIndex = scene.dialogs.length - 1;
+    }
+
+    const dialog = scene.dialogs[this.currentDialogIndex];
+    if (!dialog) {
+        console.error(`❌ Диалог ${this.currentDialogIndex} не найден в сцене ${this.currentSceneId}`);
+        // Пытаемся найти первый доступный диалог
+        if (scene.dialogs.length > 0) {
+            this.currentDialogIndex = 0;
+            this.showCurrentDialog(); // Рекурсивный вызов
+        } else {
+            this.loadSceneById("intro");
+        }
+        return;
+    }
+
+    // Останавливаем текущую анимацию печати
+    this.stopCurrentAnimation();
+    
+    // Устанавливаем имя говорящего
+    this.elements.speakerName.textContent = dialog.speaker;
+
+    // Цвета для имён
+    const colors = {
+        Nova: "#00d2ff",
+        Максим: "#ff9f43",
+        София: "#ff6b6b",
+        Лёша: "#54a0ff",
+        Катя: "#00d2b5",
+        Рассказчик: "#ffd700",
+        Знакомство: "#ffd700",
+        Итоги: "#00d2ff",
+    };
+
+    if (this.elements.speakerName) {
+        this.elements.speakerName.style.color = colors[dialog.speaker] || "#ffffff";
+    }
+
+    // Показываем персонажа с нужной эмоцией
+    if (dialog.showCharacter !== undefined) {
+        if (dialog.showCharacter) {
+            this.showSingleCharacter(dialog.showCharacter, dialog.emotion);
+        } else {
+            this.hideAllCharacters();
         }
     }
+
+    // Меняем эмоцию для уже существующего персонажа
+    if (dialog.emotion) {
+        const speakerId = this.getCharacterIdByName(dialog.speaker);
+        if (speakerId) {
+            this.changeCharacterEmotion(speakerId, dialog.emotion);
+        }
+    }
+
+    // Добавляем в историю
+    this.addToHistory(dialog.speaker, dialog.text);
+
+    // Получаем текст (может быть функцией)
+    let text = dialog.text;
+    if (typeof text === "function") {
+        text = text.call(this);
+    }
+
+    // Если есть выборы — показываем их
+    if (dialog.choices && dialog.choices.length > 0) {
+        this.waitingForChoice = true;
+        this.showTextInstantly(text);
+
+        if (this.skipMode) {
+            setTimeout(() => {
+                this.autoSelectChoice(dialog.choices[0]);
+            }, 300);
+            return;
+        }
+
+        this.dialogTimeout = setTimeout(() => {
+            this.showChoices(dialog.choices);
+            this.elements.choicesContainer.classList.add("active");
+            this.waitingForChoice = false;
+            this.dialogTimeout = null;
+        }, 300);
+    } else {
+        // Иначе печатаем текст
+        this.typeText(text);
+    }
+}
     getCharacterIdByName(name) {
         const map = {
             Максим: "timlid",
@@ -2242,6 +2580,7 @@ class RelationsMapBlock {
     }
 
     showChoices(choices) {
+        this.isTransitioning = false;
         this.elements.choicesContainer.innerHTML = "";
         this.elements.choicesContainer.classList.add("active");
 
@@ -2299,38 +2638,111 @@ class RelationsMapBlock {
         });
     }
 
-    handleChoice(choice) {
-        console.log("✅ Выбран вариант:", choice.text.substring(0, 30) + "...");
+handleChoice(choice) {
+    console.log("✅ Выбран вариант:", choice.text.substring(0, 30) + "...");
 
-        this.elements.choicesContainer.classList.remove("active");
-        this.elements.choicesContainer.innerHTML = "";
-        this.elements.dialogText.innerHTML = "";
+    this.elements.choicesContainer.classList.remove("active");
+    this.elements.choicesContainer.innerHTML = "";
+    this.elements.dialogText.innerHTML = "";
 
-        // Обновляем отношения
-        if (choice.character && choice.change !== undefined) {
-            this.updateRelation(choice.character, choice.change, choice.reason);
-
-            if (choice.correct) {
-                this.stats.correct++;
-            }
-            this.stats.total++;
-        }
-
-        // Сохраняем после обновления статистики
-        this.saveProgress();
-
-        if (choice.emotion && choice.character) {
-            setTimeout(() => {
-                this.changeCharacterEmotion(choice.character, choice.emotion);
-            }, 200);
-        }
-
-        setTimeout(() => {
-            if (choice.nextScene) {
-                this.loadSceneById(choice.nextScene);
-            }
-        }, 500);
+    // ===== ПРОВЕРКА: если это кнопка "Пройти заново" =====
+    if (choice.text.includes("Пройти заново") || choice.text.includes("🔄")) {
+        // Полный сброс
+        this.fullReset();
+        return;
     }
+
+    // Обновляем отношения (для остальных выборов)
+    if (choice.character && choice.change !== undefined) {
+        this.updateRelation(choice.character, choice.change, choice.reason);
+
+        if (choice.correct) {
+            this.stats.correct++;
+        }
+        this.stats.total++;
+    }
+
+    this.saveProgress();
+
+    if (choice.emotion && choice.character) {
+        setTimeout(() => {
+            this.changeCharacterEmotion(choice.character, choice.emotion);
+        }, 200);
+    }
+
+    setTimeout(() => {
+        if (choice.nextScene) {
+            this.saveProgress();
+            this.loadSceneById(choice.nextScene);
+        }
+    }, 500);
+}
+fullReset() {
+    console.log("🔄 Полный сброс игры...");
+    
+    // 1. Сбрасываем отношения
+    Object.keys(this.relations).forEach((key) => {
+        this.relations[key].value = 0;
+    });
+
+    // 2. Сбрасываем статистику
+    this.stats = { correct: 0, total: 0, hints: 0 };
+
+    // 3. Сбрасываем историю диалогов
+    this.dialogHistory = [];
+
+    // 4. Удаляем сохранение из localStorage
+    localStorage.removeItem("neocode_save");
+    localStorage.removeItem("neocode_block1_completed");
+
+    // 5. Сбрасываем позицию в сюжете
+    this.currentSceneId = "intro";
+    this.currentSceneIndex = 0;
+    this.currentDialogIndex = 0;
+
+    // 6. Обновляем панель отношений
+    this.updateRelationsDisplay();
+
+    // 7. Очищаем журнал
+    if (this.elements.logContent) {
+        this.elements.logContent.innerHTML = "";
+    }
+
+    // 8. Показываем уведомление
+    this.showResetNotification();
+
+    // 9. Загружаем intro
+    setTimeout(() => {
+        this.loadSceneById("intro");
+    }, 300);
+}
+
+showResetNotification() {
+    const notification = document.createElement("div");
+    notification.textContent = "🔄 Прогресс сброшен! Начинаем заново.";
+    notification.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.9);
+        color: #00ff88;
+        padding: 20px 40px;
+        border-radius: 15px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        z-index: 99999;
+        border: 2px solid #00ff88;
+        animation: fadeOut 2s ease forwards;
+        text-align: center;
+        box-shadow: 0 0 50px rgba(0, 255, 136, 0.3);
+    `;
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        if (notification.parentNode) notification.remove();
+    }, 2000);
+}
     // === МЕТОДЫ ДЛЯ ТЕКСТА ===
 
     typeText(text) {
@@ -2406,42 +2818,68 @@ class RelationsMapBlock {
         this.stopCurrentAnimation();
     }
 
-    nextDialog() {
-        if (this.skipMode) {
-            this.continueToNextDialog();
-            return;
-        }
+   nextDialog() {
+      if (this.isTransitioning || this.waitingForChoice) {
+        return;
+    }
+    if (this.isTransitioning) return;
 
-        if (this.isTyping) {
-            const scene = this.story[this.currentSceneIndex];
-            const dialog = scene.dialogs[this.currentDialogIndex];
-            let text = dialog.text;
-            if (typeof text === "function") {
-                text = text.call(this);
-            }
-            this.showTextInstantly(text);
-            return;
-        }
-
+    if (this.skipMode) {
         this.continueToNextDialog();
+        return;
     }
 
-    continueToNextDialog() {
+    if (this.isTyping) {
         const scene = this.story[this.currentSceneIndex];
+        const dialog = scene.dialogs[this.currentDialogIndex];
 
-        this.elements.choicesContainer.classList.remove("active");
-
-        this.currentDialogIndex++;
-
-        if (this.currentDialogIndex < scene.dialogs.length) {
-            const delay = this.skipMode ? 50 : 250; // увеличил задержку для плавности
-            setTimeout(() => {
-                this.showCurrentDialog();
-            }, delay);
-        } else {
-            console.log(`🏁 Конец сцены "${scene.id}"`);
+        let text = dialog.text;
+        if (typeof text === "function") {
+            text = text.call(this);
         }
+
+        this.showTextInstantly(text);
+        return;
     }
+
+    this.continueToNextDialog();
+}
+
+  continueToNextDialog() {
+    if (this.isTransitioning) return;
+
+    this.isTransitioning = true;
+
+    const scene = this.story[this.currentSceneIndex];
+
+    this.elements.choicesContainer.classList.remove("active");
+
+    if (
+        this.currentDialogIndex >= scene.dialogs.length - 1
+    ) {
+        this.isTransitioning = false;
+        return;
+    }
+
+    this.currentDialogIndex++;
+    if (this.currentDialogIndex >= scene.dialogs.length) {
+    this.currentDialogIndex = scene.dialogs.length - 1;
+    this.isTransitioning = false;
+    return;
+}
+
+    clearTimeout(this.dialogTimeout);
+  if (!this.skipMode) {
+        this.saveProgress();
+    }
+    const delay = this.skipMode ? 50 : 250;
+
+    this.dialogTimeout = setTimeout(() => {
+    this.showCurrentDialog();
+    this.isTransitioning = false;
+    this.dialogTimeout = null;
+}, delay);
+}
     restartGame() {
         // Сброс отношений
         Object.keys(this.relations).forEach((key) => {
@@ -2525,6 +2963,7 @@ class RelationsMapBlock {
 
     // Создаёт элемент персонажа
     createCharacterElement(charId, emotion = null) {
+        
         const characterDiv = document.createElement("div");
         characterDiv.className = `character ${charId}`;
         characterDiv.id = `character-${charId}`;
@@ -2548,44 +2987,29 @@ class RelationsMapBlock {
     }
 
     // Показывает только одного персонажа (для сцены знакомства)
-    showSingleCharacter(charId, emotion = null) {
-        const container = this.elements.charactersContainer;
+showSingleCharacter(charId, emotion = null) {
+const container = this.elements.charactersContainer;
 
-        // Сначала плавно скрываем всех текущих персонажей
-        const currentCharacters = container.querySelectorAll(".character");
-        currentCharacters.forEach((char) => {
-            char.style.transition = "opacity 0.3s ease";
-            char.style.opacity = "0";
-            setTimeout(() => char.remove(), 300);
-        });
+    container.innerHTML = "";
 
-        // Затем показываем нового с нужной эмоцией
-        setTimeout(() => {
-            const characterDiv = this.createCharacterElement(charId, emotion);
-            container.appendChild(characterDiv);
+    const characterDiv =
+        this.createCharacterElement(charId, emotion);
+    characterDiv.style.opacity = "0";
+    characterDiv.style.transform = "translateY(50px)";
 
-            characterDiv.style.opacity = "0";
-            characterDiv.style.transform = "translateY(50px)";
+    container.appendChild(characterDiv);
 
-            setTimeout(() => {
-                characterDiv.style.transition =
-                    "opacity 0.4s ease, transform 0.4s ease";
-                characterDiv.style.opacity = "1";
-                characterDiv.style.transform = "translateY(0)";
-            }, 50);
-        }, 300);
-    }
-
+    requestAnimationFrame(() => {
+        characterDiv.style.transition =
+            "opacity 0.4s ease, transform 0.4s ease";
+        characterDiv.style.opacity = "1";
+        characterDiv.style.transform = "translateY(0)";
+    });
+}
     // Скрывает всех персонажей
-    hideAllCharacters() {
-        const container = this.elements.charactersContainer;
-        const characters = container.querySelectorAll(".character");
-        characters.forEach((char) => {
-            char.style.transition = "opacity 0.3s ease";
-            char.style.opacity = "0";
-            setTimeout(() => char.remove(), 300);
-        });
-    }
+ hideAllCharacters() {
+    this.elements.charactersContainer.innerHTML = "";
+}
 
     addSingleCharacter(charId, index) {
         const container = this.elements.charactersContainer;
@@ -2788,7 +3212,9 @@ class RelationsMapBlock {
             ) {
                 return;
             }
-
+if (this.isTransitioning || this.waitingForChoice) {
+    return;
+}
             this.showClickAnimation(e.clientX, e.clientY);
             this.nextDialog();
         });
@@ -2808,7 +3234,7 @@ class RelationsMapBlock {
         // В главное меню
         this.elements.mainmenuBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            window.location.href = "index.html";
+            window.location.href = "menu.html";
         });
 
         // Начать заново
@@ -2885,6 +3311,9 @@ class RelationsMapBlock {
 
         // Клавиатура
         document.addEventListener("keydown", (e) => this.handleKeyPress(e));
+        window.addEventListener("beforeunload", () => {
+        this.saveProgress();
+    });
     }
 
     handleKeyPress(e) {

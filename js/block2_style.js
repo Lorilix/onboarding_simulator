@@ -12,20 +12,26 @@ window.addEventListener('load', () => {
 
 class StyleCommunicationBlock {
     constructor() {
-         this.currentSceneId = null;
-    this.currentSceneIndex = 0;
-    this.currentDialogIndex = 0;
-    this.isTyping = false;
-    this.autoMode = false;
-    this.skipMode = false;
-    this.dialogSpeed = 30;
-    this.dialogHistory = [];
-    this.typingInterval = null;
-    this.skipHoldTimer = null;
-    this.skipHoldDuration = 2000;
-    this.skipHoldStart = 0;
-    this.skipConfirmShown = false;
-    this.loadingScene = false;
+ this.currentSceneId = null;
+        this.currentSceneIndex = 0;
+        this.currentDialogIndex = 0;
+        this.characterTimeout = null;
+        this.isTyping = false;
+        this.autoMode = false;
+        this.skipMode = false;
+        this.dialogSpeed = 30;
+        this.dialogTimeout = null;
+        this.dialogHistory = [];
+        this.typingInterval = null;
+        this.skipHoldTimer = null;
+        this.skipHoldDuration = 2000;
+        this.skipHoldStart = 0;
+        this.skipConfirmShown = false;
+        this.loadingScene = false;
+        this.isTransitioning = false;
+this.choiceTimeout = null;
+this.autoChoiceTimeout = null;
+this.waitingForChoice = false;
 
     // === СИСТЕМА ОТНОШЕНИЙ ===
         this.relations = {
@@ -125,28 +131,67 @@ class StyleCommunicationBlock {
         this.init();
     }
 
-   loadProgress() {
+loadProgress() {
     const saved = localStorage.getItem("neocode_save");
     if (!saved) {
         console.log("📀 Сохранений не найдено, начинаем новую игру");
-        return;  // ← просто выходим, relations уже есть с нулями
+        return false;
     }
+
     try {
         const saveData = JSON.parse(saved);
+        console.log("📀 Найдено сохранение:", saveData);
+
+        // Восстанавливаем отношения
         if (saveData.relations) {
-            // Восстанавливаем сохранённые значения поверх существующих
             Object.keys(saveData.relations).forEach((key) => {
                 if (this.relations[key]) {
                     this.relations[key].value = saveData.relations[key].value;
+                    console.log(`📀 Восстановлены отношения ${key}: ${this.relations[key].value}`);
                 }
             });
         }
+
+        // Восстанавливаем статистику
         if (saveData.stats) {
             this.stats = saveData.stats;
+            console.log("📀 Восстановлена статистика:", this.stats);
         }
-        console.log("📀 Прогресс загружен из localStorage", this.relations);
+
+        // Восстанавливаем историю диалогов
+        if (saveData.dialogHistory) {
+            this.dialogHistory = saveData.dialogHistory;
+            console.log(`📀 Восстановлена история: ${this.dialogHistory.length} записей`);
+        }
+
+        // ===== ВАЖНО: Восстанавливаем позицию в сюжете =====
+        if (saveData.lastSceneId) {
+            this.currentSceneId = saveData.lastSceneId;
+            this.currentDialogIndex = saveData.lastDialogIndex || 0;
+            
+            // Находим индекс сцены
+            const sceneIndex = this.story.findIndex(s => s.id === saveData.lastSceneId);
+            if (sceneIndex !== -1) {
+                this.currentSceneIndex = sceneIndex;
+                console.log(`📍 Восстановлена сцена: ${saveData.lastSceneId}, диалог ${this.currentDialogIndex}`);
+            } else {
+                console.warn(`⚠️ Сцена ${saveData.lastSceneId} не найдена, начинаем с intro`);
+                this.currentSceneId = "intro";
+                this.currentSceneIndex = 0;
+                this.currentDialogIndex = 0;
+            }
+        } else {
+            console.log("🔄 Сохранённой сцены нет, начинаем с intro");
+            this.currentSceneId = "intro";
+            this.currentSceneIndex = 0;
+            this.currentDialogIndex = 0;
+        }
+
+        console.log("📀 Прогресс загружен из localStorage");
+        return true;
     } catch (e) {
-        console.error("❌ Ошибка загрузки:", e);
+        console.error("❌ Ошибка загрузки сохранения:", e);
+        return false;
     }
 }
 
@@ -161,8 +206,9 @@ class StyleCommunicationBlock {
             timestamp: Date.now(),
             version: "1.0",
         };
-        localStorage.setItem("neocode_save", JSON.stringify(saveData));
-        console.log("💾 Прогресс сохранён");
+       localStorage.setItem("neocode_save", JSON.stringify(saveData));
+    console.log(`💾 Прогресс сохранён: сцена "${this.currentSceneId}"`);
+    this.showSaveIndicator();
     }
 
     showSaveIndicator() {
@@ -198,6 +244,16 @@ class StyleCommunicationBlock {
         this.setupEventListeners();
         this.updateRelationsDisplay();
         this.showInitialAnimations();
+          const hasSave = this.loadProgress();
+    
+    if (hasSave && this.currentSceneId) {
+        // Если есть сохранение — загружаем сохранённую сцену
+        console.log(`🔄 Загружаем сохранённую сцену: ${this.currentSceneId}, диалог ${this.currentDialogIndex}`);
+        this.loadSceneById(this.currentSceneId);
+    } else {
+        // Иначе начинаем с intro
+        console.log("🔄 Начинаем с intro");
+        this.loadSceneById("intro"); }
     }
 
     setupHintSystem() {
@@ -1704,7 +1760,7 @@ class StyleCommunicationBlock {
 
         if (sceneId === "back_to_menu") {
             setTimeout(() => {
-                window.location.href = "index.html";
+                window.location.href = "menu.html";
             }, 500);
             return;
         }
@@ -1905,14 +1961,17 @@ handleChoice(choice) {
     this.elements.choicesContainer.innerHTML = "";
     this.elements.dialogText.innerHTML = "";
 
-    // Обновляем отношения (теперь через массив effects)
-    if (choice.effects && choice.effects.length > 0) {
-        choice.effects.forEach(effect => {
-            if (effect.character && effect.change !== undefined) {
-                this.updateRelation(effect.character, effect.change, effect.reason);
-            }
-        });
-        
+    // ===== ПРОВЕРКА: если это кнопка "Пройти заново" =====
+    if (choice.text.includes("Пройти заново") || choice.text.includes("🔄")) {
+        // Полный сброс
+        this.fullReset();
+        return;
+    }
+
+    // Обновляем отношения (для остальных выборов)
+    if (choice.character && choice.change !== undefined) {
+        this.updateRelation(choice.character, choice.change, choice.reason);
+
         if (choice.correct) {
             this.stats.correct++;
         }
@@ -1921,11 +1980,18 @@ handleChoice(choice) {
 
     this.saveProgress();
 
-    if (choice.nextScene) {
+    if (choice.emotion && choice.character) {
         setTimeout(() => {
-            this.loadSceneById(choice.nextScene);
-        }, 500);
+            this.changeCharacterEmotion(choice.character, choice.emotion);
+        }, 200);
     }
+
+    setTimeout(() => {
+        if (choice.nextScene) {
+            this.saveProgress();
+            this.loadSceneById(choice.nextScene);
+        }
+    }, 500);
 }
     // === МЕТОДЫ ДЛЯ ТЕКСТА ===
 
@@ -2003,41 +2069,67 @@ handleChoice(choice) {
     }
 
     nextDialog() {
-        if (this.skipMode) {
-            this.continueToNextDialog();
-            return;
-        }
+      if (this.isTransitioning || this.waitingForChoice) {
+        return;
+    }
+    if (this.isTransitioning) return;
 
-        if (this.isTyping) {
-            const scene = this.story[this.currentSceneIndex];
-            const dialog = scene.dialogs[this.currentDialogIndex];
-            let text = dialog.text;
-            if (typeof text === "function") {
-                text = text.call(this);
-            }
-            this.showTextInstantly(text);
-            return;
-        }
-
+    if (this.skipMode) {
         this.continueToNextDialog();
+        return;
     }
 
-    continueToNextDialog() {
+    if (this.isTyping) {
         const scene = this.story[this.currentSceneIndex];
+        const dialog = scene.dialogs[this.currentDialogIndex];
 
-        this.elements.choicesContainer.classList.remove("active");
-
-        this.currentDialogIndex++;
-
-        if (this.currentDialogIndex < scene.dialogs.length) {
-            const delay = this.skipMode ? 50 : 250; // увеличил задержку для плавности
-            setTimeout(() => {
-                this.showCurrentDialog();
-            }, delay);
-        } else {
-            console.log(`🏁 Конец сцены "${scene.id}"`);
+        let text = dialog.text;
+        if (typeof text === "function") {
+            text = text.call(this);
         }
+
+        this.showTextInstantly(text);
+        return;
     }
+
+    this.continueToNextDialog();
+}
+
+  continueToNextDialog() {
+    if (this.isTransitioning) return;
+
+    this.isTransitioning = true;
+
+    const scene = this.story[this.currentSceneIndex];
+
+    this.elements.choicesContainer.classList.remove("active");
+
+    if (
+        this.currentDialogIndex >= scene.dialogs.length - 1
+    ) {
+        this.isTransitioning = false;
+        return;
+    }
+
+    this.currentDialogIndex++;
+    if (this.currentDialogIndex >= scene.dialogs.length) {
+    this.currentDialogIndex = scene.dialogs.length - 1;
+    this.isTransitioning = false;
+    return;
+}
+
+    clearTimeout(this.dialogTimeout);
+  if (!this.skipMode) {
+        this.saveProgress();
+    }
+    const delay = this.skipMode ? 50 : 250;
+
+    this.dialogTimeout = setTimeout(() => {
+    this.showCurrentDialog();
+    this.isTransitioning = false;
+    this.dialogTimeout = null;
+}, delay);
+}
     restartGame() {
         // Сброс отношений
         Object.keys(this.relations).forEach((key) => {
@@ -2144,33 +2236,25 @@ handleChoice(choice) {
     }
 
     // Показывает только одного персонажа (для сцены знакомства)
-    showSingleCharacter(charId, emotion = null) {
-        const container = this.elements.charactersContainer;
+showSingleCharacter(charId, emotion = null) {
+const container = this.elements.charactersContainer;
 
-        // Сначала плавно скрываем всех текущих персонажей
-        const currentCharacters = container.querySelectorAll(".character");
-        currentCharacters.forEach((char) => {
-            char.style.transition = "opacity 0.3s ease";
-            char.style.opacity = "0";
-            setTimeout(() => char.remove(), 300);
-        });
+    container.innerHTML = "";
 
-        // Затем показываем нового с нужной эмоцией
-        setTimeout(() => {
-            const characterDiv = this.createCharacterElement(charId, emotion);
-            container.appendChild(characterDiv);
+    const characterDiv =
+        this.createCharacterElement(charId, emotion);
+    characterDiv.style.opacity = "0";
+    characterDiv.style.transform = "translateY(50px)";
 
-            characterDiv.style.opacity = "0";
-            characterDiv.style.transform = "translateY(50px)";
+    container.appendChild(characterDiv);
 
-            setTimeout(() => {
-                characterDiv.style.transition =
-                    "opacity 0.4s ease, transform 0.4s ease";
-                characterDiv.style.opacity = "1";
-                characterDiv.style.transform = "translateY(0)";
-            }, 50);
-        }, 300);
-    }
+    requestAnimationFrame(() => {
+        characterDiv.style.transition =
+            "opacity 0.4s ease, transform 0.4s ease";
+        characterDiv.style.opacity = "1";
+        characterDiv.style.transform = "translateY(0)";
+    });
+}
 
     // Скрывает всех персонажей
     hideAllCharacters() {
@@ -2182,6 +2266,10 @@ handleChoice(choice) {
             setTimeout(() => char.remove(), 300);
         });
     }
+
+ hideAllCharacters() {
+    this.elements.charactersContainer.innerHTML = "";
+}
 
     addSingleCharacter(charId, index) {
         const container = this.elements.charactersContainer;
@@ -2351,7 +2439,6 @@ handleChoice(choice) {
     }
 
     // === ОБРАБОТЧИКИ СОБЫТИЙ ===
-
     setupEventListeners() {
         // Клик для продолжения
         document.addEventListener("click", (e) => {
@@ -2384,7 +2471,9 @@ handleChoice(choice) {
             ) {
                 return;
             }
-
+if (this.isTransitioning || this.waitingForChoice) {
+    return;
+}
             this.showClickAnimation(e.clientX, e.clientY);
             this.nextDialog();
         });
@@ -2404,7 +2493,7 @@ handleChoice(choice) {
         // В главное меню
         this.elements.mainmenuBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            window.location.href = "index.html";
+            window.location.href = "menu.html";
         });
 
         // Начать заново
@@ -2481,7 +2570,11 @@ handleChoice(choice) {
 
         // Клавиатура
         document.addEventListener("keydown", (e) => this.handleKeyPress(e));
+        window.addEventListener("beforeunload", () => {
+        this.saveProgress();
+    });
     }
+
 
     handleKeyPress(e) {
         // Проверяем, есть ли активные выборы

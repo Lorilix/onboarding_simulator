@@ -24,7 +24,10 @@ class FinalBlock {
         this.dialogHistory = [];
         this.typingInterval = null;
         this.skipConfirmShown = false;
-        
+        this.isTransitioning = false;
+this.dialogTimeout = null;
+this.choiceTimeout = null;
+this.autoChoiceTimeout = null;
         // Загружаем выбранный путь и отношения
         this.careerPath = null;
         this.relations = {};
@@ -553,27 +556,25 @@ class FinalBlock {
         return map[name] || null;
     }
     
-    showSingleCharacter(charId, emotion = null) {
-        const container = this.elements.charactersContainer;
-        const currentCharacters = container.querySelectorAll('.character');
-        currentCharacters.forEach((char) => {
-            char.style.opacity = '0';
-            setTimeout(() => char.remove(), 300);
-        });
-        
-        setTimeout(() => {
-            const characterDiv = this.createCharacterElement(charId, emotion);
-            container.appendChild(characterDiv);
-            characterDiv.style.opacity = '0';
-            characterDiv.style.transform = 'translateY(50px)';
-            setTimeout(() => {
-                characterDiv.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
-                characterDiv.style.opacity = '1';
-                characterDiv.style.transform = 'translateY(0)';
-            }, 50);
-        }, 300);
-    }
-    
+showSingleCharacter(charId, emotion = null) {
+const container = this.elements.charactersContainer;
+
+    container.innerHTML = "";
+
+    const characterDiv =
+        this.createCharacterElement(charId, emotion);
+    characterDiv.style.opacity = "0";
+    characterDiv.style.transform = "translateY(50px)";
+
+    container.appendChild(characterDiv);
+
+    requestAnimationFrame(() => {
+        characterDiv.style.transition =
+            "opacity 0.4s ease, transform 0.4s ease";
+        characterDiv.style.opacity = "1";
+        characterDiv.style.transform = "translateY(0)";
+    });
+}
     changeCharacterEmotion(characterId, emotion) {
         const character = document.getElementById(`character-${characterId}`);
         if (!character) return;
@@ -660,6 +661,8 @@ class FinalBlock {
     }
     
     nextDialog() {
+        if (this.isTransitioning)
+        return;
         if (this.skipMode) {
             this.continueToNextDialog();
             return;
@@ -674,17 +677,32 @@ class FinalBlock {
     }
     
     continueToNextDialog() {
-        const scene = this.story[this.currentSceneIndex];
-        this.elements.choicesContainer.classList.remove('active');
-        this.currentDialogIndex++;
-        if (this.currentDialogIndex < scene.dialogs.length) {
-            setTimeout(() => {
-                this.showCurrentDialog();
-            }, 150);
-        } else {
-            console.log(`🏁 Конец сцены "${scene.id}"`);
-        }
+    if (this.isTransitioning) return;
+
+    this.isTransitioning = true;
+
+    const scene = this.story[this.currentSceneIndex];
+
+    this.elements.choicesContainer.classList.remove("active");
+
+    if (
+        this.currentDialogIndex >= scene.dialogs.length - 1
+    ) {
+        this.isTransitioning = false;
+        return;
     }
+
+    this.currentDialogIndex++;
+
+    clearTimeout(this.dialogTimeout);
+
+    const delay = this.skipMode ? 50 : 250;
+
+    this.dialogTimeout = setTimeout(() => {
+        this.showCurrentDialog();
+        this.isTransitioning = false;
+    }, delay);
+}
     
     autoSelectChoice(choice) {
         console.log(`🤖 Автовыбор: ${choice.text}`);
@@ -961,7 +979,7 @@ class FinalBlock {
         });
         this.elements.mainmenuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            window.location.href = 'index.html';
+            window.location.href = 'menu.html';
         });
         this.elements.restartBtn.addEventListener('click', (e) => {
             e.stopPropagation();

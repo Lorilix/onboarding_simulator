@@ -28,6 +28,10 @@ class VisualNovel {
         this.skipHoldDuration = 2000; // 2 секунды удержания
         this.skipHoldStart = 0;
         this.skipConfirmShown = false;
+        this.isTransitioning = false;
+this.dialogTimeout = null;
+this.choiceTimeout = null;
+this.autoChoiceTimeout = null;
         // Находим все DOM элементы
         this.elements = {
             background: document.getElementById('background'),
@@ -1003,6 +1007,8 @@ showChoices(choices) {
     // ==================== УПРАВЛЕНИЕ ДИАЛОГОМ ====================
     
     nextDialog() {
+        if (this.isTransitioning)
+        return;
         // Если идет набор текста
         if (this.skipMode) {
             this.continueToNextDialog();
@@ -1018,25 +1024,33 @@ showChoices(choices) {
         this.continueToNextDialog();
     }
     
-    continueToNextDialog() {
-            const scene = this.story[this.currentSceneIndex];
-        
-        this.elements.choicesContainer.classList.remove('active');
-        
-        this.currentDialogIndex++;
-        
-        if (this.currentDialogIndex < scene.dialogs.length) {
-            // В режиме пропуска уменьшаем задержку
-            const delay = this.skipMode ? 50 : 150;
-            setTimeout(() => {
-                this.showCurrentDialog();
-            }, delay);
-        } else {
-            // Конец сцены - ничего не делаем, ждем действий пользователя
-            console.log(`🏁 Конец сцены "${scene.id}"`);
-        }
+continueToNextDialog() {
+    if (this.isTransitioning) return;
+
+    this.isTransitioning = true;
+
+    const scene = this.story[this.currentSceneIndex];
+
+    this.elements.choicesContainer.classList.remove("active");
+
+    if (
+        this.currentDialogIndex >= scene.dialogs.length - 1
+    ) {
+        this.isTransitioning = false;
+        return;
     }
-    
+
+    this.currentDialogIndex++;
+
+    clearTimeout(this.dialogTimeout);
+
+    const delay = this.skipMode ? 50 : 250;
+
+    this.dialogTimeout = setTimeout(() => {
+        this.showCurrentDialog();
+        this.isTransitioning = false;
+    }, delay);
+}
     // ==================== ПЕРСОНАЖИ И ЭМОЦИИ ====================
     
     changeCharacterEmotion(characterId, emotion) {
@@ -1422,7 +1436,7 @@ addLogStyles() {
     // В главное меню
     this.elements.mainmenuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        window.location.href = 'index.html';
+        window.location.href = 'menu.html';
     });
     
     // Начать заново

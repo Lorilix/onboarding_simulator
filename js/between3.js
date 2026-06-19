@@ -23,7 +23,10 @@ class BetweenBlocks {
         this.typingInterval = null;
         this.skipConfirmShown = false;
         this.currentEmotionAnimation = null;
-        
+        this.isTransitioning = false;
+this.dialogTimeout = null;
+this.choiceTimeout = null;
+this.autoChoiceTimeout = null;
         this.loadProgress();
         
         this.elements = {
@@ -1140,6 +1143,8 @@ class BetweenBlocks {
     }
     
     nextDialog() {
+        if (this.isTransitioning)
+        return;
         if (this.skipMode) { this.continueToNextDialog(); return; }
         if (this.isTyping) {
             const scene = this.story[this.currentSceneIndex];
@@ -1150,16 +1155,33 @@ class BetweenBlocks {
         this.continueToNextDialog();
     }
     
-    continueToNextDialog() {
-        const scene = this.story[this.currentSceneIndex];
-        this.elements.choicesContainer.classList.remove('active');
-        this.currentDialogIndex++;
-        if (this.currentDialogIndex < scene.dialogs.length) {
-            setTimeout(() => { this.showCurrentDialog(); }, 150);
-        } else {
-            console.log(`🏁 Конец сцены "${scene.id}"`);
-        }
+  continueToNextDialog() {
+    if (this.isTransitioning) return;
+
+    this.isTransitioning = true;
+
+    const scene = this.story[this.currentSceneIndex];
+
+    this.elements.choicesContainer.classList.remove("active");
+
+    if (
+        this.currentDialogIndex >= scene.dialogs.length - 1
+    ) {
+        this.isTransitioning = false;
+        return;
     }
+
+    this.currentDialogIndex++;
+
+    clearTimeout(this.dialogTimeout);
+
+    const delay = this.skipMode ? 50 : 250;
+
+    this.dialogTimeout = setTimeout(() => {
+        this.showCurrentDialog();
+        this.isTransitioning = false;
+    }, delay);
+}
     
     changeCharacterEmotion(characterId, emotion) {
         const character = document.getElementById(`character-${characterId}`);
@@ -1287,7 +1309,7 @@ class BetweenBlocks {
         this.setupSkipFunctionality();
         this.elements.menuBtn.addEventListener('click', (e) => { e.stopPropagation(); this.togglePauseMenu(); });
         this.elements.continueBtn.addEventListener('click', (e) => { e.stopPropagation(); this.togglePauseMenu(); });
-        this.elements.mainmenuBtn.addEventListener('click', (e) => { e.stopPropagation(); window.location.href = 'index.html'; });
+        this.elements.mainmenuBtn.addEventListener('click', (e) => { e.stopPropagation(); window.location.href = 'menu.html'; });
         this.elements.restartBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (confirm('Начать игру заново?')) {

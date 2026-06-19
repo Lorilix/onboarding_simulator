@@ -29,6 +29,11 @@ class KPISimulatorBlock {
         this.loadingScene = false;
         this.chosenPath = null;
         this.chosenMentor = null;
+        this.isTransitioning = false;
+this.dialogTimeout = null;
+this.choiceTimeout = null;
+this.autoChoiceTimeout = null;
+this.waitingForChoice = false;
 
         // Данные симулятора
         this.simulatorTime = 540; // 9:00 в минутах
@@ -101,65 +106,324 @@ class KPISimulatorBlock {
             relationsPanel: document.getElementById("relations-panel"),
         };
 
-        this.loadProgress();
+        
         this.story = this.createStory();
         this.init();
     }
 
-    init() {
-        console.log('📊 Блок 4: "KPI и приоритеты" инициализирован');
-        this.addStyles();
-        this.addKPIPanelStyles();
-        this.addAnimationsStyles();
-        this.addChoiceStyles();
-        this.addLogStyles();
-        this.preloadImages();
+  init() {
+    console.log('📊 Блок 4: "KPI и приоритеты" инициализирован');
+    this.addStyles();
+    this.addKPIPanelStyles();
+    this.addAnimationsStyles();
+    this.addChoiceStyles();
+    this.addLogStyles();
+    this.preloadImages();
+    this.setupEventListeners();
+    
+    // ✅ ЗДЕСЬ ЗАГРУЖАЕМ СОХРАНЕНИЕ (после создания this.story)
+    const hasSave = this.loadProgress();
+    
+    if (hasSave && this.currentSceneId) {
+        console.log(`🔄 Загружаем сохранённую сцену: ${this.currentSceneId}`);
+        this.loadSceneById(this.currentSceneId);
+    } else {
+        console.log("🔄 Начинаем с intro");
         this.loadSceneById("intro");
-        this.setupEventListeners();
-        this.updateRelationsDisplay();
-        this.updateKPIDisplay();
-        this.showInitialAnimations();
+    }
+    
+    this.updateKPIDisplay();
+    this.updateRelationsDisplay();
+    this.showInitialAnimations();
+}
+// ==================== МОБИЛЬНАЯ ПАНЕЛЬ KPI ====================
+setupMobileKPI() {
+    const toggleBtn = document.getElementById('kpi-toggle');
+    if (!toggleBtn) {
+        console.warn('⚠️ Кнопка KPI не найдена');
+        return;
+    }
+    
+    const mobilePanel = document.createElement('div');
+    mobilePanel.className = 'kpi-panel-mobile';
+    mobilePanel.id = 'kpi-panel-mobile';
+    
+    const overlay = document.createElement('div');
+    overlay.className = 'relations-overlay'; // Используем тот же оверлей
+    overlay.id = 'kpi-overlay';
+    
+    document.body.appendChild(overlay);
+    document.body.appendChild(mobilePanel);
+
+    // Копируем содержимое из основной панели KPI
+    const updateMobilePanel = () => {
+        const originalPanel = document.querySelector('.kpi-panel');
+        if (!originalPanel) {
+            console.warn('⚠️ KPI панель не найдена');
+            // Если панели нет, создаём из данных
+            this.buildMobileKPIPanel(mobilePanel);
+            return;
+        }
+        
+        mobilePanel.innerHTML = '';
+        
+        const title = document.createElement('div');
+        title.className = 'kpi-title';
+        title.textContent = '📊 KPI показатели';
+        mobilePanel.appendChild(title);
+        
+        const items = originalPanel.querySelectorAll('.kpi-item');
+        if (items.length === 0) {
+            this.buildMobileKPIPanel(mobilePanel);
+            return;
+        }
+        
+        items.forEach(item => {
+            mobilePanel.appendChild(item.cloneNode(true));
+        });
+    };
+
+    // Открыть/закрыть
+    const togglePanel = () => {
+        const isOpen = mobilePanel.classList.contains('active');
+        if (isOpen) {
+            mobilePanel.classList.remove('active');
+            overlay.classList.remove('active');
+            toggleBtn.classList.remove('active');
+            document.body.style.overflow = '';
+        } else {
+            updateMobilePanel();
+            mobilePanel.classList.add('active');
+            overlay.classList.add('active');
+            toggleBtn.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    };
+
+    toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePanel();
+    });
+
+    overlay.addEventListener('click', () => {
+        if (mobilePanel.classList.contains('active')) {
+            togglePanel();
+        }
+    });
+
+    // Обновляем панель при изменении KPI
+    const originalUpdate = this.updateKPIDisplay;
+    this.updateKPIDisplay = function() {
+        originalUpdate.call(this);
+        if (mobilePanel.classList.contains('active')) {
+            updateMobilePanel();
+        }
+    };
+
+    // Сохраняем ссылки
+    this.kpiMobilePanel = mobilePanel;
+    this.updateKpiMobilePanel = updateMobilePanel;
+}
+
+// Создаём KPI панель из данных (если нет DOM-элемента)
+buildMobileKPIPanel(container) {
+    container.innerHTML = '';
+    
+    const title = document.createElement('div');
+    title.className = 'kpi-title';
+    title.textContent = '📊 KPI показатели';
+    container.appendChild(title);
+    
+    const kpiData = [
+        { key: 'speed', name: '⚡ Скорость' },
+        { key: 'quality', name: '🏆 Качество' },
+        { key: 'communication', name: '💬 Коммуникация' },
+        { key: 'initiative', name: '💡 Инициатива' }
+    ];
+    
+    kpiData.forEach(({ key, name }) => {
+        const item = document.createElement('div');
+        item.className = 'kpi-item';
+        
+        const nameEl = document.createElement('span');
+        nameEl.className = 'kpi-name';
+        nameEl.textContent = name;
+        
+        const bar = document.createElement('div');
+        bar.className = 'kpi-bar';
+        
+        const fill = document.createElement('div');
+        fill.className = 'kpi-fill';
+        fill.id = `mobile-kpi-${key}`;
+        fill.style.width = `${this.kpi[key] || 50}%`;
+        
+        const value = document.createElement('span');
+        value.className = 'kpi-value';
+        value.id = `mobile-kpi-${key}-val`;
+        value.textContent = this.kpi[key] || 50;
+        
+        bar.appendChild(fill);
+        item.appendChild(nameEl);
+        item.appendChild(bar);
+        item.appendChild(value);
+        container.appendChild(item);
+    });
+}
+// ==================== МОБИЛЬНАЯ ШКАЛА ОТНОШЕНИЙ ====================
+setupMobileRelations() {
+    const toggleBtn = document.getElementById('relations-toggle');
+    const mobilePanel = document.createElement('div');
+    mobilePanel.className = 'relations-panel-mobile';
+    mobilePanel.id = 'relations-panel-mobile';
+    
+    const overlay = document.createElement('div');
+    overlay.className = 'relations-overlay';
+    overlay.id = 'relations-overlay';
+    
+    document.body.appendChild(overlay);
+    document.body.appendChild(mobilePanel);
+
+    // Копируем содержимое из основной панели
+    const updateMobilePanel = () => {
+        const originalPanel = this.elements.relationsPanel;
+        if (!originalPanel) return;
+        
+        mobilePanel.innerHTML = '';
+        
+        const title = document.createElement('div');
+        title.className = 'relations-title';
+        title.textContent = '❤️ Отношения с командой';
+        mobilePanel.appendChild(title);
+        
+        const items = originalPanel.querySelectorAll('.relation-item');
+        items.forEach(item => {
+            mobilePanel.appendChild(item.cloneNode(true));
+        });
+    };
+
+    // Открыть/закрыть
+    const togglePanel = () => {
+        const isOpen = mobilePanel.classList.contains('active');
+        if (isOpen) {
+            mobilePanel.classList.remove('active');
+            overlay.classList.remove('active');
+            toggleBtn.classList.remove('active');
+            document.body.style.overflow = '';
+        } else {
+            updateMobilePanel();
+            mobilePanel.classList.add('active');
+            overlay.classList.add('active');
+            toggleBtn.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+    };
+
+    toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePanel();
+    });
+
+    overlay.addEventListener('click', () => {
+        if (mobilePanel.classList.contains('active')) {
+            togglePanel();
+        }
+    });
+
+    // Обновляем панель при изменении отношений
+    const originalUpdate = this.updateRelationsDisplay;
+    this.updateRelationsDisplay = function() {
+        originalUpdate.call(this);
+        if (mobilePanel.classList.contains('active')) {
+            updateMobilePanel();
+        }
+    };
+
+    // Сохраняем ссылку для обновления
+    this.mobilePanel = mobilePanel;
+    this.updateMobilePanel = updateMobilePanel;
+}
+    // ==================== ЗАГРУЗКА И СОХРАНЕНИЕ ====================
+loadProgress() {
+    const saved = localStorage.getItem("neocode_save");
+    if (!saved) {
+        console.log("📀 Сохранений не найдено, начинаем новую игру");
+        return false;
     }
 
-    // ==================== ЗАГРУЗКА И СОХРАНЕНИЕ ====================
+    try {
+        const saveData = JSON.parse(saved);
+        console.log("📀 Найдено сохранение:", saveData);
 
-    loadProgress() {
-        const saved = localStorage.getItem("neocode_save");
-        if (saved) {
-            try {
-                const saveData = JSON.parse(saved);
-                if (saveData.relations) {
-                    Object.keys(saveData.relations).forEach((key) => {
-                        if (this.relations[key]) {
-                            this.relations[key].value = saveData.relations[key].value;
-                        }
-                    });
+        // Восстанавливаем отношения
+        if (saveData.relations) {
+            Object.keys(saveData.relations).forEach((key) => {
+                if (this.relations[key]) {
+                    this.relations[key].value = saveData.relations[key].value;
+                    console.log(`📀 Восстановлены отношения ${key}: ${this.relations[key].value}`);
                 }
-                if (saveData.kpi) {
-                    this.kpi = saveData.kpi;
-                }
-                if (saveData.careerPath) {
-                    this.chosenPath = saveData.careerPath.path;
-                    this.chosenMentor = saveData.careerPath.mentor;
-                }
-                console.log("📀 Прогресс загружен");
-            } catch (e) {
-                console.error("Ошибка загрузки:", e);
+            });
+        }
+
+        // ✅ ДОБАВЬ: Восстанавливаем KPI
+        if (saveData.kpi) {
+            this.kpi = saveData.kpi;
+            console.log("📀 Восстановлены KPI:", this.kpi);
+        }
+
+        // ✅ ДОБАВЬ: Восстанавливаем выбранный путь
+        if (saveData.careerPath) {
+            this.chosenPath = saveData.careerPath.path || null;
+            this.chosenMentor = saveData.careerPath.mentor || null;
+            console.log(`📀 Восстановлен путь: ${this.chosenPath}, наставник: ${this.chosenMentor}`);
+        }
+
+        // Восстанавливаем историю диалогов
+        if (saveData.dialogHistory) {
+            this.dialogHistory = saveData.dialogHistory;
+            console.log(`📀 Восстановлена история: ${this.dialogHistory.length} записей`);
+        }
+
+        // Восстанавливаем позицию в сюжете
+        if (saveData.lastSceneId) {
+            this.currentSceneId = saveData.lastSceneId;
+            this.currentDialogIndex = saveData.lastDialogIndex || 0;
+            
+            const sceneIndex = this.story.findIndex(s => s.id === saveData.lastSceneId);
+            if (sceneIndex !== -1) {
+                this.currentSceneIndex = sceneIndex;
+                console.log(`📍 Восстановлена сцена: ${saveData.lastSceneId}, диалог ${this.currentDialogIndex}`);
+            } else {
+                console.warn(`⚠️ Сцена ${saveData.lastSceneId} не найдена, начинаем с intro`);
+                this.currentSceneId = "intro";
+                this.currentSceneIndex = 0;
+                this.currentDialogIndex = 0;
             }
         }
-    }
 
-    saveProgress() {
-        const saveData = {
-            relations: this.relations,
-            kpi: this.kpi,
-            careerPath: this.chosenPath ? { path: this.chosenPath, mentor: this.chosenMentor } : null,
-            lastBlock: "kpi_simulator",
-            timestamp: Date.now(),
-        };
-        localStorage.setItem("neocode_save", JSON.stringify(saveData));
-        this.showSaveIndicator();
+        console.log("📀 Прогресс загружен из localStorage");
+        return true;
+    } catch (e) {
+        console.error("❌ Ошибка загрузки сохранения:", e);
+        return false;
     }
+}
+saveProgress() {
+    const saveData = {
+        relations: this.relations,
+        kpi: this.kpi,  // ✅ уже есть
+        careerPath: this.chosenPath ? { path: this.chosenPath, mentor: this.chosenMentor } : null,  // ✅ уже есть
+        dialogHistory: this.dialogHistory,
+        lastBlock: "kpi_simulator",
+        lastSceneId: this.currentSceneId,
+        lastDialogIndex: this.currentDialogIndex,
+        timestamp: Date.now(),
+        version: "1.0",
+    };
+    
+    localStorage.setItem("neocode_save", JSON.stringify(saveData));
+    console.log(`💾 Прогресс сохранён: сцена "${this.currentSceneId}"`);
+    this.showSaveIndicator();
+}
 
     showSaveIndicator() {
         const indicator = document.createElement("div");
@@ -660,7 +924,7 @@ class KPISimulatorBlock {
     console.log(`🔄 Загрузка сцены: "${sceneId}"`);
 
     if (sceneId === "back_to_menu") {
-        setTimeout(() => { window.location.href = "index.html"; }, 500);
+        setTimeout(() => { window.location.href = "menu.html"; }, 500);
         return;
     }
 
@@ -766,9 +1030,10 @@ displayChoices(choices) {
         this.elements.choicesContainer.appendChild(button);
     });
 }
-  handleChoice(choice) {
+handleChoice(choice) {
     console.log("✅ Выбран вариант:", choice.text);
     console.log("➡ nextScene:", choice.nextScene);
+    
     this.elements.choicesContainer.classList.remove("active");
     this.elements.choicesContainer.innerHTML = "";
     this.elements.dialogText.innerHTML = "";
@@ -787,6 +1052,7 @@ displayChoices(choices) {
         if (choice.effect.mentor) {
             this.chosenPath = choice.text;
             this.chosenMentor = choice.effect.mentor;
+            console.log(`📌 Выбран путь: ${this.chosenPath}, наставник: ${this.chosenMentor}`);
         }
         if (choice.effect.relations) {
             for (const [charId, change] of Object.entries(choice.effect.relations)) {
@@ -795,6 +1061,7 @@ displayChoices(choices) {
         }
     }
 
+    // ✅ Сохраняем прогресс
     this.saveProgress();
     
     if (choice.nextScene) {
@@ -843,26 +1110,68 @@ displayChoices(choices) {
         this.stopCurrentAnimation();
     }
 
-    nextDialog() {
-        if (this.isTyping) {
-            const scene = this.story[this.currentSceneIndex];
-            const dialog = scene.dialogs[this.currentDialogIndex];
-            let text = dialog.text;
-            if (typeof text === "function") text = text.call(this);
-            this.showTextInstantly(text);
-            return;
-        }
+   nextDialog() {
+      if (this.isTransitioning || this.waitingForChoice) {
+        return;
+    }
+    if (this.isTransitioning) return;
+
+    if (this.skipMode) {
         this.continueToNextDialog();
+        return;
     }
 
-    continueToNextDialog() {
+    if (this.isTyping) {
         const scene = this.story[this.currentSceneIndex];
-        this.elements.choicesContainer.classList.remove("active");
-        this.currentDialogIndex++;
-        if (this.currentDialogIndex < scene.dialogs.length) {
-            setTimeout(() => this.showCurrentDialog(), 250);
+        const dialog = scene.dialogs[this.currentDialogIndex];
+
+        let text = dialog.text;
+        if (typeof text === "function") {
+            text = text.call(this);
         }
+
+        this.showTextInstantly(text);
+        return;
     }
+
+    this.continueToNextDialog();
+}
+
+  continueToNextDialog() {
+    if (this.isTransitioning) return;
+
+    this.isTransitioning = true;
+
+    const scene = this.story[this.currentSceneIndex];
+
+    this.elements.choicesContainer.classList.remove("active");
+
+    if (
+        this.currentDialogIndex >= scene.dialogs.length - 1
+    ) {
+        this.isTransitioning = false;
+        return;
+    }
+
+    this.currentDialogIndex++;
+    if (this.currentDialogIndex >= scene.dialogs.length) {
+    this.currentDialogIndex = scene.dialogs.length - 1;
+    this.isTransitioning = false;
+    return;
+}
+
+    clearTimeout(this.dialogTimeout);
+  if (!this.skipMode) {
+        this.saveProgress();
+    }
+    const delay = this.skipMode ? 50 : 250;
+
+    this.dialogTimeout = setTimeout(() => {
+    this.showCurrentDialog();
+    this.isTransitioning = false;
+    this.dialogTimeout = null;
+}, delay);
+}
 
     // ==================== ФОН И ПЕРСОНАЖИ ====================
 
@@ -924,26 +1233,29 @@ displayChoices(choices) {
         return characterDiv;
     }
 
-    showSingleCharacter(charId, emotion = null) {
-        const container = this.elements.charactersContainer;
-        const currentCharacters = container.querySelectorAll(".character");
-        currentCharacters.forEach((char) => { char.style.opacity = "0"; setTimeout(() => char.remove(), 300); });
-        setTimeout(() => {
-            const characterDiv = this.createCharacterElement(charId, emotion);
-            container.appendChild(characterDiv);
-            characterDiv.style.opacity = "0"; characterDiv.style.transform = "translateY(50px)";
-            setTimeout(() => {
-                characterDiv.style.transition = "opacity 0.4s ease, transform 0.4s ease";
-                characterDiv.style.opacity = "1"; characterDiv.style.transform = "translateY(0)";
-            }, 50);
-        }, 300);
-    }
+showSingleCharacter(charId, emotion = null) {
+const container = this.elements.charactersContainer;
 
-    hideAllCharacters() {
-        const container = this.elements.charactersContainer;
-        const characters = container.querySelectorAll(".character");
-        characters.forEach((char) => { char.style.opacity = "0"; setTimeout(() => char.remove(), 300); });
-    }
+    container.innerHTML = "";
+
+    const characterDiv =
+        this.createCharacterElement(charId, emotion);
+    characterDiv.style.opacity = "0";
+    characterDiv.style.transform = "translateY(50px)";
+
+    container.appendChild(characterDiv);
+
+    requestAnimationFrame(() => {
+        characterDiv.style.transition =
+            "opacity 0.4s ease, transform 0.4s ease";
+        characterDiv.style.opacity = "1";
+        characterDiv.style.transform = "translateY(0)";
+    });
+}
+
+ hideAllCharacters() {
+    this.elements.charactersContainer.innerHTML = "";
+}
 
     // ==================== ЖУРНАЛ ====================
 
@@ -999,7 +1311,7 @@ displayChoices(choices) {
 
         this.elements.menuBtn.addEventListener("click", (e) => { e.stopPropagation(); this.togglePauseMenu(); });
         this.elements.continueBtn.addEventListener("click", (e) => { e.stopPropagation(); this.togglePauseMenu(); });
-        this.elements.mainmenuBtn.addEventListener("click", (e) => { e.stopPropagation(); window.location.href = "index.html"; });
+        this.elements.mainmenuBtn.addEventListener("click", (e) => { e.stopPropagation(); window.location.href = "menu.html"; });
         this.elements.restartBtn.addEventListener("click", (e) => {
             e.stopPropagation();
             if (confirm("Начать блок заново?")) {

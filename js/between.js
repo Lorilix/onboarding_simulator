@@ -22,7 +22,10 @@ class BetweenBlocks {
         this.dialogHistory = [];
         this.typingInterval = null;
         this.skipConfirmShown = false;
-        
+        this.isTransitioning = false;
+this.dialogTimeout = null;
+this.choiceTimeout = null;
+this.autoChoiceTimeout = null;
         // Загружаем отношения из localStorage
         this.loadProgress();
         
@@ -1769,6 +1772,8 @@ getSecretHint() {
     // ==================== УПРАВЛЕНИЕ ДИАЛОГОМ ====================
     
     nextDialog() {
+        if (this.isTransitioning)
+        return;
         if (this.skipMode) {
             this.continueToNextDialog();
             return;
@@ -1783,23 +1788,33 @@ getSecretHint() {
         this.continueToNextDialog();
     }
     
-    continueToNextDialog() {
-        const scene = this.story[this.currentSceneIndex];
-        
-        this.elements.choicesContainer.classList.remove('active');
-        
-        this.currentDialogIndex++;
-        
-        if (this.currentDialogIndex < scene.dialogs.length) {
-            const delay = this.skipMode ? 50 : 150;
-            setTimeout(() => {
-                this.showCurrentDialog();
-            }, delay);
-        } else {
-            console.log(`🏁 Конец сцены "${scene.id}"`);
-        }
+ continueToNextDialog() {
+    if (this.isTransitioning) return;
+
+    this.isTransitioning = true;
+
+    const scene = this.story[this.currentSceneIndex];
+
+    this.elements.choicesContainer.classList.remove("active");
+
+    if (
+        this.currentDialogIndex >= scene.dialogs.length - 1
+    ) {
+        this.isTransitioning = false;
+        return;
     }
-    
+
+    this.currentDialogIndex++;
+
+    clearTimeout(this.dialogTimeout);
+
+    const delay = this.skipMode ? 50 : 250;
+
+    this.dialogTimeout = setTimeout(() => {
+        this.showCurrentDialog();
+        this.isTransitioning = false;
+    }, delay);
+}
     // ==================== ПЕРСОНАЖИ И ЭМОЦИИ ====================
     
     changeCharacterEmotion(characterId, emotion) {
@@ -2121,7 +2136,7 @@ getSecretHint() {
         // В главное меню
         this.elements.mainmenuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            window.location.href = 'index.html';
+            window.location.href = 'menu.html';
         });
         
         // Начать заново

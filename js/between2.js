@@ -22,7 +22,10 @@ class BetweenBlocks {
         this.dialogHistory = [];
         this.typingInterval = null;
         this.skipConfirmShown = false;
-        
+        this.isTransitioning = false;
+this.dialogTimeout = null;
+this.choiceTimeout = null;
+this.autoChoiceTimeout = null;
         this.loadProgress();
         
         this.elements = {
@@ -1712,6 +1715,8 @@ class BetweenBlocks {
     }
     
     nextDialog() {
+        if (this.isTransitioning)
+        return;
         if (this.skipMode) {
             this.continueToNextDialog();
             return;
@@ -1933,7 +1938,7 @@ class BetweenBlocks {
         
         this.elements.mainmenuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            window.location.href = 'index.html';
+            window.location.href = 'menu.html';
         });
         
         this.elements.restartBtn.addEventListener('click', (e) => {

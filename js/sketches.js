@@ -126,7 +126,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             card.innerHTML = `
                 <div class="bonus-preview">
-                    <img src="#">
+                    <img src="assets/characters/01.jpeg">
                     ${!isUnlocked ? `
                         <div class="bonus-lock-overlay">
                             <span>🔒</span>

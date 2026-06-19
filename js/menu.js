@@ -81,20 +81,21 @@ const chaptersConfig = [
     
     // ==================== РАЗБЛОКИРОВКА ГЛАВ ====================
   function isChapterUnlocked(chapter) {
-    if (!chapter.requires) return true;
+    return true;
+    // if (!chapter.requires) return true;
     
-    // Последовательная разблокировка: каждый следующий открывается после прохождения предыдущего
-    switch(chapter.id) {
-        case 'chapter-1': return progress.intro === true;
-        case 'break-1': return progress.chapter1 === true;
-        case 'chapter-2': return progress.break1 === true;
-        case 'break-2': return progress.chapter2 === true;
-        case 'chapter-3': return progress.break2 === true;
-        case 'break-3': return progress.chapter3 === true;
-        case 'chapter-4': return progress.break3 === true;
-        case 'chapter-final': return progress.chapter4 === true;
-        default: return false;
-    }
+    // // Последовательная разблокировка: каждый следующий открывается после прохождения предыдущего
+    // switch(chapter.id) {
+    //     case 'chapter-1': return progress.intro === true;
+    //     case 'break-1': return progress.chapter1 === true;
+    //     case 'chapter-2': return progress.break1 === true;
+    //     case 'break-2': return progress.chapter2 === true;
+    //     case 'chapter-3': return progress.break2 === true;
+    //     case 'break-3': return progress.chapter3 === true;
+    //     case 'chapter-4': return progress.break3 === true;
+    //     case 'chapter-final': return progress.chapter4 === true;
+    //     default: return false;
+    // }
 }
     
     function updateAllChaptersStatus() {
