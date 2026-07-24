@@ -5,14 +5,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Список скетчей персонажей
     const sketches = [
-        { id: 1, name: "Nova", role: "Цифровой проводник", image: "assets/sketches/nova-sketch.png", description: "Энергичная, дружелюбная и слегка ироничная девушка с голографическими элементами" },
-        { id: 2, name: "Nova", role: "Цифровой проводник", image: "assets/sketches/nova-sketch1.png", description: "Самая первая верия" },
-        { id: 3, name: "Максим", role: "Тимлид", image: "assets/sketches/maxim-sketch.png", description: "Ответственный, прямолинейный, справедливый. Собранный, всегда в рубашке с закатанными рукавами" },
-        { id: 4, name: "София", role: "HR-специалист", image: "assets/sketches/sofia-sketch.png", description: "Эмпатичная, тёплая, заботливая. Предпочитает уютную одежду, часто с чашкой чая" },
-        { id: 5, name: "София", role: "HR-специалист", image: "assets/sketches/sofia-sketch1.png", description: "Изначально образ появмлся на бумаге" },
-        { id: 6, name: "Лёша", role: "Системный администратор", image: "assets/sketches/lesha-sketch.png", description: "Технический гений, немного ворчливый. Носит худи с капюшоном, в руках вечная кружка кофе" },
-        { id: 7, name: "Катя", role: "Старший разработчик", image: "assets/sketches/katya-sketch.png", description: "Профессионал высокого уровня, терпеливая, но требовательная. Строга ради роста нового сотрудника" },
-        { id: 8, name: "Катя", role: "Старший разработчик", image: "assets/sketches/katya-sketch1.png", description: "Изначально девушка должна была быть в теплом свитере, с потрёпанным пучком на голове" }
+        { id: 1, name: "Nova", role: "Цифровой проводник", image: "assets/sketches/nova-sketch.webp", description: "Энергичная, дружелюбная и слегка ироничная девушка с голографическими элементами" },
+        { id: 2, name: "Nova", role: "Цифровой проводник", image: "assets/sketches/nova-sketch1.webp", description: "Самая первая верия" },
+        { id: 3, name: "Максим", role: "Тимлид", image: "assets/sketches/maxim-sketch.webp", description: "Ответственный, прямолинейный, справедливый. Собранный, всегда в рубашке с закатанными рукавами" },
+        { id: 4, name: "София", role: "HR-специалист", image: "assets/sketches/sofia-sketch.webp", description: "Эмпатичная, тёплая, заботливая. Предпочитает уютную одежду, часто с чашкой чая" },
+        { id: 5, name: "София", role: "HR-специалист", image: "assets/sketches/sofia-sketch1.webp", description: "Изначально образ появмлся на бумаге" },
+        { id: 6, name: "Лёша", role: "Системный администратор", image: "assets/sketches/lesha-sketch.webp", description: "Технический гений, немного ворчливый. Носит худи с капюшоном, в руках вечная кружка кофе" },
+        { id: 7, name: "Катя", role: "Старший разработчик", image: "assets/sketches/katya-sketch.webp", description: "Профессионал высокого уровня, терпеливая, но требовательная. Строга ради роста нового сотрудника" },
+        { id: 8, name: "Катя", role: "Старший разработчик", image: "assets/sketches/katya-sketch1.webp", description: "Изначально девушка должна была быть в теплом свитере, с потрёпанным пучком на голове" }
     ];
 
     // Данные о бонусных артах
@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function() {
             id: "tech",
             title: "Путь технаря",
             description: "Ты стала ведущим разработчиком. Катя гордится тобой. Вместе вы меняете мир кода.",
-            image: "assets/sketches/bonus/tech-ending.png",
+            image: "assets/sketches/bonus/tech-ending.webp",
             mentor: "Катя",
             pathKey: "💻 Путь технаря (с Катей)"
         },
@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', function() {
             id: "manager",
             title: "Путь менеджера",
             description: "Ты заняла место тимлида. Максим говорит: 'Я знал, что ты справишься'.",
-            image: "assets/sketches/bonus/manager-ending.png",
+            image: "assets/sketches/bonus/manager-ending.webp",
             mentor: "Максим",
             pathKey: "📋 Путь менеджера (с Максимом)"
         },
@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', function() {
             id: "entrepreneur",
             title: "Путь предпринимателя",
             description: "Твой стартап заметили инвесторы. София помогает с документацией.",
-            image: "assets/sketches/bonus/entrepreneur-ending.png",
+            image: "assets/sketches/bonus/entrepreneur-ending.webp",
             mentor: "София",
             pathKey: "🚀 Путь предпринимателя (с Софией)"
         },
@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function() {
             id: "architect",
             title: "Путь архитектора",
             description: "Ты построила надёжную инфраструктуру. Лёша: 'Ты красавчик. Кофе за мной'.",
-            image: "assets/sketches/bonus/architect-ending.png",
+            image: "assets/sketches/bonus/architect-ending.webp",
             mentor: "Лёша",
             pathKey: "🔧 Путь архитектора (с Лёшей)"
         }

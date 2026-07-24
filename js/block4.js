@@ -43,9 +43,9 @@ this.waitingForChoice = false;
         // Изображения
         this.images = {
             backgrounds: {
-                office: "assets/backgrounds/office_night.png",
-                lobby: "assets/backgrounds/lobby.png",
-                morning: "assets/backgrounds/morning.png",
+                office: "assets/backgrounds/office_night.webp",
+                lobby: "assets/backgrounds/lobby.webp",
+                morning: "assets/backgrounds/morning.webp",
             },
             characters: {
                 nova: {

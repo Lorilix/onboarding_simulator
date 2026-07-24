@@ -56,9 +56,9 @@ this.autoChoiceTimeout = null;
         
         this.images = {
             backgrounds: {
-                cafe: 'assets/backgrounds/cafe.png',
-                office: 'assets/backgrounds/office.png',
-                night: 'assets/backgrounds/night.png'
+                cafe: 'assets/backgrounds/cafe.webp',
+                office: 'assets/backgrounds/office.webp',
+                night: 'assets/backgrounds/night.webp'
             },
             characters: {
                 nova: {

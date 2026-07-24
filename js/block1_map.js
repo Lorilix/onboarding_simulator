@@ -146,9 +146,9 @@ this.waitingForChoice = false;
 
         this.images = {
             backgrounds: {
-                office: "assets/backgrounds/office.png",
-                lobby: "assets/backgrounds/lobby.png",
-                morning: "assets/backgrounds/morning.png",
+                office: "assets/backgrounds/office.webp",
+                lobby: "assets/backgrounds/lobby.webp",
+                morning: "assets/backgrounds/morning.webp",
             },
             characters: {
                 nova: {

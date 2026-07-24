@@ -60,8 +60,8 @@ this.autoChoiceTimeout = null;
         // Загрузка изображений
         this.images = {
             backgrounds: {
-                morning: 'assets/backgrounds/morning.png',
-                lobby: 'assets/backgrounds/lobby.png'
+                morning: 'assets/backgrounds/morning.webp',
+                lobby: 'assets/backgrounds/lobby.webp'
             },
             characters: {
                 nova: {

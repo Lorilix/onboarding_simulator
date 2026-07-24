@@ -61,9 +61,9 @@ this.autoChoiceTimeout = null;
         // Изображения
         this.images = {
             backgrounds: {
-                office: 'assets/backgrounds/office.png',
-                sunset: 'assets/backgrounds/sunset.png',
-                final: 'assets/backgrounds/final.png'
+                office: 'assets/backgrounds/office.webp',
+                sunset: 'assets/backgrounds/sunset.webp',
+                final: 'assets/backgrounds/final.webp'
             },
             characters: {
                 nova: {

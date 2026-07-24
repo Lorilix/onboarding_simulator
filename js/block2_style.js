@@ -53,8 +53,8 @@ this.waitingForChoice = false;
 
         this.images = {
             backgrounds: {
-                office: "assets/backgrounds/office.png",
-                lobby: "assets/backgrounds/lobby.png",
+                office: "assets/backgrounds/office.webp",
+                lobby: "assets/backgrounds/lobby.webp",
             },
             characters: {
                 nova: {
